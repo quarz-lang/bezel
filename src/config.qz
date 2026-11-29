@@ -26,7 +26,7 @@ data Settings(
   filter_parameters: Array[String | Regexp]? = nil
 )
   # The settings without the database's URL.
-  def inspect -> String
+  override def inspect -> String
     "#<Bezel::Settings host: #{host.inspect}, port: #{port.inspect}, " +
       "database_url: #{database_url ? "(set)" : "nil"}, trusted_proxies: #{trusted_proxies.inspect}, " +
       "log_level: #{log_level.inspect}, pool_size: #{pool_size.inspect}, password_params: #{password_params.inspect}, " +
@@ -34,7 +34,7 @@ data Settings(
   end
 
   # As [inspect].
-  def to_s -> String = inspect
+  override def to_s -> String = inspect
 end
 
 # An application's settings, for one environment: what [Config.load]
@@ -315,7 +315,7 @@ data Config(
   end
 
   # The settings without the secret and the database's URL.
-  def inspect -> String
+  override def inspect -> String
     "#<Bezel::Config app: #{app.inspect}, env: #{env.inspect}, host: #{host.inspect}, port: #{port}, " +
       "database_url: #{database_url ? "(set)" : "nil"}, pool_size: #{pool_size}, secret_key_base: <hidden>, " +
       "trusted_proxies: #{trusted_proxies.inspect}, tls: #{tls_cert ? "on" : "off"}, log_level: #{log_level.inspect}, " +
@@ -323,5 +323,5 @@ data Config(
   end
 
   # As [inspect].
-  def to_s -> String = inspect
+  override def to_s -> String = inspect
 end

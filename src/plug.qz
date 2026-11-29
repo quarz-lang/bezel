@@ -82,5 +82,5 @@ data Pipeline(plugs: Array[Plug])
 
   def call(conn: Conn) -> Conn = Plug.run(plugs, conn)
 
-  def wrap(conn: Conn, rest: (Conn) -> Conn) -> Conn = Plug.run(plugs, conn, rest)
+  override def wrap(conn: Conn, rest: (Conn) -> Conn) -> Conn = Plug.run(plugs, conn, rest)
 end

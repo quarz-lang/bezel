@@ -19,7 +19,7 @@
 # ```quarz no_run
 # # src/main.qz of an application
 # class Store < Bezel::Endpoint
-#   def self.plugs -> Array[Bezel::Plug] = [Bezel::Plug::Logger.new, Bezel.plug { |conn| conn.text("hi") }]
+#   override def self.plugs -> Array[Bezel::Plug] = [Bezel::Plug::Logger.new, Bezel.plug { |conn| conn.text("hi") }]
 # end
 #
 # Bezel.start(Store, {prod: Bezel::Settings.new(port: 8080)})
@@ -82,11 +82,11 @@ public def service(*, run: shareable () -> Void, shutdown: shareable (Duration) 
 #
 # ```quarz no_run
 # class ShopFront < Bezel::Endpoint
-#   def self.plugs -> Array[Bezel::Plug] = [Bezel.plug { |conn| conn.text("hi") }]
+#   override def self.plugs -> Array[Bezel::Plug] = [Bezel.plug { |conn| conn.text("hi") }]
 # end
 #
 # class ShopInternal < Bezel::Endpoint
-#   def self.plugs -> Array[Bezel::Plug] = [Bezel.plug { |conn| conn.text("ok") }]
+#   override def self.plugs -> Array[Bezel::Plug] = [Bezel.plug { |conn| conn.text("ok") }]
 # end
 #
 # config = Bezel::Config.load("store", {prod: Bezel::Settings.new(port: 8080)})

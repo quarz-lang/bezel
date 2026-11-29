@@ -25,7 +25,7 @@ class Plug::Flash
     conn.with(flash: conn.flash.with(current: current, kept: Hash[Symbol, String].new))
   end
 
-  def wrap(conn: Conn, rest: (Conn) -> Conn) -> Conn
+  override def wrap(conn: Conn, rest: (Conn) -> Conn) -> Conn
     raise ConfigError.new("Plug::Flash needs Plug::Session before it") unless conn.session.loaded
     had = !conn.session[KEY].nil?
     out = rest.call(call(conn))

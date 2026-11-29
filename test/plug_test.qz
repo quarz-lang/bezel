@@ -460,7 +460,7 @@ class PlugTestPages
   include Bezel::Plug
   def initialize; end
   def call(conn: Bezel::Conn) -> Bezel::Conn = conn
-  def wrap(conn: Bezel::Conn, rest: (Bezel::Conn) -> Bezel::Conn) -> Bezel::Conn
+  override def wrap(conn: Bezel::Conn, rest: (Bezel::Conn) -> Bezel::Conn) -> Bezel::Conn
     out = rest.call(conn)
     e = out.error
     return out unless e.is_a?(Bezel::NotFound)

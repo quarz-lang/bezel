@@ -169,7 +169,7 @@ class Plug::Session
 
   def call(conn: Conn) -> Conn = conn.with(session: @store.load(conn))
 
-  def wrap(conn: Conn, rest: (Conn) -> Conn) -> Conn
+  override def wrap(conn: Conn, rest: (Conn) -> Conn) -> Conn
     out = rest.call(call(conn))
     return out unless out.error.nil?
     s = out.session

@@ -47,7 +47,7 @@ class Plug::BearerAuth
   end
 
   # The plug without its token: whether one is set, and the realm.
-  def inspect -> String
+  override def inspect -> String
     "#<Bezel::Plug::BearerAuth realm: #{@realm.inspect}, token: #{Plug::BearerAuth.none?(@token) ? "nil" : "(set)"}>"
   end
 

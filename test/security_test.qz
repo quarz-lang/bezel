@@ -1,7 +1,7 @@
 require "test"
 
 class SecEndpoint < Bezel::Endpoint
-  def self.plugs -> Array[Bezel::Plug]
+  override def self.plugs -> Array[Bezel::Plug]
     [Bezel::Plug::Parsers.new,
      Bezel::Plug::MethodOverride.new,
      Bezel::Plug::Session.new(key: "_sec"),
@@ -30,12 +30,12 @@ class SecEndpoint < Bezel::Endpoint
      end]
   end
 
-  def self.on_error(error: Exception, conn: Bezel::Conn) -> Void = nil
+  override def self.on_error(error: Exception, conn: Bezel::Conn) -> Void = nil
 end
 
 class NoSessionEndpoint < Bezel::Endpoint
-  def self.plugs -> Array[Bezel::Plug] = [Bezel::Plug::CSRF.new, Bezel.plug { |c| c.text("x") }]
-  def self.on_error(error: Exception, conn: Bezel::Conn) -> Void = nil
+  override def self.plugs -> Array[Bezel::Plug] = [Bezel::Plug::CSRF.new, Bezel.plug { |c| c.text("x") }]
+  override def self.on_error(error: Exception, conn: Bezel::Conn) -> Void = nil
 end
 
 # The requests of one test, through a `Bezel::Testing::Client` (which

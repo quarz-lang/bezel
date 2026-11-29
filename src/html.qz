@@ -31,7 +31,7 @@ data Html(source: String)
   def empty? -> Bool = source.empty?
 
   # The HTML source.
-  def to_s -> String = source
+  override def to_s -> String = source
 end
 
 # A component: a class that renders a piece of HTML, given the HTML its

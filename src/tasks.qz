@@ -18,7 +18,7 @@
 # # src/main.qz of an application (`bezel new` writes one, with its
 # # router and `Shop::Migrations.all`)
 # class ShopEndpoint < Bezel::Endpoint
-#   def self.plugs -> Array[Bezel::Plug] = [Bezel.plug { |conn| conn.text("hi") }]
+#   override def self.plugs -> Array[Bezel::Plug] = [Bezel.plug { |conn| conn.text("hi") }]
 # end
 #
 # exit(Bezel.main(ARGV, ShopEndpoint, {dev: Bezel::Settings.new(port: 4000)}))
