@@ -49,7 +49,7 @@ module Cli::Commands
     about "A model with a controller of the seven actions.\nAlso its migration, its views and its routes."
     rest :args, min: 1, arg: "NAME"
 
-    def validate -> Void
+    override def validate -> Void
       error("needs at least one FIELD:TYPE") if args.size < 2
     end
   end
@@ -136,7 +136,7 @@ module Cli::Commands
     NAMES = ["new", "gen", "templates", "migrations", "routes", "migrate", "rollback", "status", "test", "server", "jobs",
              "help"]
 
-    def validate -> Void
+    override def validate -> Void
       t = topic.first?
       error("unknown command '#{t}' (one of #{NAMES.join(", ")})") if !t.nil? && !NAMES.include?(t)
     end
