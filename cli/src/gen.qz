@@ -276,7 +276,7 @@ module Cli::Gen
     content = if fields.empty?
                 "# The job #{human} (`#{cls}.enqueue(repo)`).\n" +
                   "class #{cls} < Divider::Job\n" +
-                  "  def perform(job: Divider::Context) -> Void\n" +
+                  "  override def perform(job: Divider::Context) -> Void\n" +
                   "    # job.repo: the database\n" +
                   "  end\n" +
                   "end\n"
