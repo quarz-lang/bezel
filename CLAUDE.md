@@ -61,7 +61,7 @@ never use `pgrep -f` with a plain pattern).
   of the full suite: CI runs it on the new head. Rerun the affected tests
   locally when the rebase resolved a conflict or main changed a path the
   branch touches.
-- Mark it ready for review only when the subagent review of the branch's
+- Mark it ready for review only when the review of the branch's
   diff and every local check above have passed; from then on
   review every change, added or rewritten, before pushing it.
 - The description says what was verified.
