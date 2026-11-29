@@ -37,6 +37,10 @@ end
 
 # `Bezel.main`: the commands `bezel` runs in an application.
 class TasksTest < Test::Case
+  # Its tests share PG_TEST_URL's server and tables when it is set: they
+  # run one at a time under `quarz test --parallel` (bezel#124).
+  override def self.serial? -> Bool = true
+
   # What `Bezel.main(argv, ...)` printed and returned.
   def run_main(argv: Array[String], config: Bezel::Config? = nil) -> [Int, String]
     path = File.join(Dir.tmpdir, "bezel-tasks-#{Process.pid}-#{Random.rand(1_000_000)}.txt")

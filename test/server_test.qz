@@ -15,6 +15,11 @@ class ServerTestApp < Bezel::Endpoint
 end
 
 class ServerTest < Test::Case
+  # A test sends the process SIGTERM, which every server running beside it
+  # would get: its tests run one at a time, and no other test meanwhile,
+  # under `quarz test --parallel` (bezel#124).
+  override def self.serial? -> Bool = true
+
   def test_through_a_real_server
     app = Bezel::App.new(Bezel::Config.load("server_test", environ: {"BEZEL_ENV" => "test", "HOST" => "127.0.0.1"}))
     server = Bezel.server(ServerTestApp, app, port: 0)
