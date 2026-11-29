@@ -29,6 +29,11 @@ class EndpointTestApp < Bezel::Endpoint
 end
 
 class EndpointTest < Test::Case
+  # Its tests count the reports in EndpointTestApp::ERRORS, which the
+  # others add to: they run one at a time under `quarz test --parallel`
+  # (bezel#124).
+  override def self.serial? -> Bool = true
+
   def text_of(res: HTTP::Server::Response) -> String = Bezel::Testing.body_of(res)
 
   def prod -> Bezel::App
