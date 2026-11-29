@@ -1,0 +1,90 @@
+require "test"
+
+# Each controller's plug and action chains are named after the class
+# (`Bezel::Controller.chain_key`, quarz#552): a subclass's chain replaces
+# nothing of its superclass's, and each `dispatch` runs exactly its own.
+class ChBase < Bezel::Controller
+  plug :a
+  plug :b
+
+  def one(conn: Bezel::Conn) -> Bezel::Conn = text(conn, "one " + trail(conn))
+  def two(conn: Bezel::Conn) -> Bezel::Conn = text(conn, "two " + trail(conn))
+
+  private def trail(conn: Bezel::Conn) -> String = conn.assign?(:trail).as?(String) || ""
+  private def a(conn: Bezel::Conn) -> Bezel::Conn = conn.assign(:trail, trail(conn) + "a")
+  private def b(conn: Bezel::Conn) -> Bezel::Conn = conn.assign(:trail, trail(conn) + "b")
+end
+
+# More plugs than its superclass, one of the superclass's skipped, and an
+# action of its own: its chains differ in length and order from the
+# superclass's.
+class ChChild < ChBase
+  skip :a
+  plug :c
+  plug :d
+
+  def three(conn: Bezel::Conn) -> Bezel::Conn = text(conn, "three " + trail(conn))
+
+  private def c(conn: Bezel::Conn) -> Bezel::Conn = conn.assign(:trail, trail(conn) + "c")
+  private def d(conn: Bezel::Conn) -> Bezel::Conn = conn.assign(:trail, trail(conn) + "d")
+end
+
+# No plug line: `inherited` generates its chains from the superclass's
+# plugs, under its own key, and they run as the superclass's do.
+class ChPlain < ChBase
+end
+
+# Two controllers of one simple name in two modules, one below the other.
+module ChA
+  class Users < Bezel::Controller
+    plug :a
+
+    def index(conn: Bezel::Conn) -> Bezel::Conn = text(conn, "index " + trail(conn))
+
+    private def trail(conn: Bezel::Conn) -> String = conn.assign?(:trail).as?(String) || ""
+    private def a(conn: Bezel::Conn) -> Bezel::Conn = conn.assign(:trail, trail(conn) + "a")
+  end
+end
+
+module ChB
+  class Users < ChA::Users
+    plug :z
+
+    private def z(conn: Bezel::Conn) -> Bezel::Conn = conn.assign(:trail, trail(conn) + "z")
+  end
+end
+
+class ChainTest < Test::Case
+  def run(c: Bezel::Controller, action: Symbol, headers: Hash[String, String] = {}) -> Bezel::Conn
+    c.dispatch(action, Bezel::Conn.build(HTTP::Server::Request.get("/", HTTP::Headers.of(headers))))
+  end
+
+  def body(conn: Bezel::Conn) -> String = conn.resp_body.as(HTTP::Content::Text).text
+
+  def test_each_controller_runs_its_own_chain
+    assert_equal("one ab", body(run(ChBase.new, :one)))
+    assert_equal("two ab", body(run(ChBase.new, :two)))
+    assert_equal("one bcd", body(run(ChChild.new, :one)))
+    assert_equal("three bcd", body(run(ChChild.new, :three)))
+    # The superclass's actions only: `three` is the subclass's.
+    assert_raise(ArgumentError) { run(ChBase.new, :three) }
+  end
+
+  def test_a_controller_without_plug_lines_runs_its_superclasss_chain
+    assert_equal("one ab", body(run(ChPlain.new, :one)))
+    assert_equal("two ab", body(run(ChPlain.new, :two)))
+  end
+
+  def test_like_named_controllers_in_two_modules
+    assert_equal("index a", body(run(ChA::Users.new, :index)))
+    assert_equal("index az", body(run(ChB::Users.new, :index)))
+  end
+
+  def test_the_key_is_one_to_one
+    assert_equal("Shop_cAdmin_cUsers", static(Bezel::Controller.chain_key("Shop::Admin::Users")))
+    assert(static(Bezel::Controller.chain_key("A_B::C")) != static(Bezel::Controller.chain_key("A::B_C")))
+    # (`_` is written first: the other order would give `A::B` and `A_cB`
+    # one key.)
+    assert(static(Bezel::Controller.chain_key("A::B")) != static(Bezel::Controller.chain_key("A_cB")))
+  end
+end

@@ -231,6 +231,23 @@ abstract class Controller
   def repo(conn: Conn) -> Rotor::Repo = conn.repo
 
   # :nodoc:
+  # The part of a controller's generated chain names that is its own: the
+  # class's qualified name (`Shop::Admin::Users`), written as an
+  # identifier one-to-one (`_` as `_u`, `::` as `_c`), so that no two
+  # names give one key.
+  #
+  # The name has no cog in it: two cogs declaring the same root module
+  # (docs/10 §6) may each have a class of one path, and a controller of
+  # one inheriting the other's would get the same key. Its chain would
+  # then replace its superclass's, which runs as before (each
+  # `dispatch` starts its own chain) but which Quarz's checker will
+  # refuse once `override` is required (#552's step 2), as a generated
+  # method replacing one with a body without `override: true`. Give one of
+  # the two controllers another name or module. Qualifying by the cog is
+  # quarz#1255.
+  static def self.chain_key(name: String) -> String = name.gsub("_", "_u").gsub("::", "_c")
+
+  # :nodoc:
   static def self.generate[T <: Controller](cls: Meta::ClassDef[T], plugs: Array[ControllerPlug]) -> Void
     actions = cls.methods.select { |m| Controller.action?(m) }.map(&:name)
     listed = actions.map(&:inspect).join(", ")
@@ -244,37 +261,41 @@ abstract class Controller
         end
       end
     end
-    # The plugs: `__bezel_plug_<i>(action, conn)` runs plug i when it
-    # applies, then the next unless it halted; the last returns the
-    # connection.
+    # The plugs: `__bezel_plug_<key>_<i>(action, conn)` runs plug i when
+    # it applies, then the next unless it halted; the last returns the
+    # connection. Named after the class (`chain_key`), so a subclass's
+    # chain replaces nothing of its superclass's: each controller's
+    # `dispatch` starts its own (quarz#552).
+    key = Controller.chain_key(cls.name)
     n = plugs.size
-    cls.def_method("__bezel_plug_#{n}".to_sym, [:action, :conn], visibility: :private) do |a: Symbol, c: Conn| -> Conn
+    cls.def_method("__bezel_plug_#{key}_#{n}".to_sym, [:action, :conn], visibility: :private) do |a: Symbol, c: Conn| -> Conn
       c
     end
     i = n - 1
     while i >= 0
       p = plugs[i]
       h = cls.method_ref[(Conn) -> Conn](p.method)
-      nxt = cls.method_ref[(Symbol, Conn) -> Conn]("__bezel_plug_#{i + 1}".to_sym)
-      cls.def_method("__bezel_plug_#{i}".to_sym, [:action, :conn], visibility: :private) do |a: Symbol, c: Conn| -> Conn
+      nxt = cls.method_ref[(Symbol, Conn) -> Conn]("__bezel_plug_#{key}_#{i + 1}".to_sym)
+      cls.def_method("__bezel_plug_#{key}_#{i}".to_sym, [:action, :conn], visibility: :private) do |a: Symbol, c: Conn| -> Conn
         out = p.applies?(a) ? h.bind(self).call(c) : c
         out.halted? ? out : nxt.bind(self).call(a, out)
       end
       i -= 1
     end
-    # The actions: `__bezel_action_<k>(action, conn)` runs action k when
-    # it is the one, else the next; past the last, ArgumentError.
+    # The actions: `__bezel_action_<key>_<k>(action, conn)` runs action k
+    # when it is the one, else the next; past the last, ArgumentError.
+    # Named after the class as the plugs are.
     m = actions.size
     owner_name = cls.name
-    cls.def_method("__bezel_action_#{m}".to_sym, [:action, :conn], visibility: :private) do |a: Symbol, c: Conn| -> Conn
+    cls.def_method("__bezel_action_#{key}_#{m}".to_sym, [:action, :conn], visibility: :private) do |a: Symbol, c: Conn| -> Conn
       raise ArgumentError.new("#{owner_name} has no action #{a}")
     end
     k = m - 1
     while k >= 0
       name = actions[k]
       act = cls.method_ref[(Conn) -> Conn](name)
-      rest = cls.method_ref[(Symbol, Conn) -> Conn]("__bezel_action_#{k + 1}".to_sym)
-      cls.def_method("__bezel_action_#{k}".to_sym, [:action, :conn], visibility: :private) do |a: Symbol, c: Conn| -> Conn
+      rest = cls.method_ref[(Symbol, Conn) -> Conn]("__bezel_action_#{key}_#{k + 1}".to_sym)
+      cls.def_method("__bezel_action_#{key}_#{k}".to_sym, [:action, :conn], visibility: :private) do |a: Symbol, c: Conn| -> Conn
         a == name ? act.bind(self).call(c) : rest.bind(self).call(a, c)
       end
       k -= 1
@@ -282,8 +303,8 @@ abstract class Controller
     all = plugs
     cls.doc "The plugs the controller declared, the superclass's first."
     cls.def_class_method(:controller_plugs, override: true) { all }
-    first_plug = cls.method_ref[(Symbol, Conn) -> Conn](:__bezel_plug_0)
-    first_action = cls.method_ref[(Symbol, Conn) -> Conn](:__bezel_action_0)
+    first_plug = cls.method_ref[(Symbol, Conn) -> Conn]("__bezel_plug_#{key}_0".to_sym)
+    first_action = cls.method_ref[(Symbol, Conn) -> Conn]("__bezel_action_#{key}_0".to_sym)
     known = actions
     cls.doc "Runs `action` (#{actions.map { |x| "`#{x}`" }.join(", ")}) on `conn`, after the controller's plugs; another action is an `ArgumentError`."
     cls.def_method(:dispatch, [:action, :conn], override: true) do |a: Symbol, c: Conn| -> Conn
