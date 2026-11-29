@@ -154,7 +154,7 @@ module Cli::Skeleton
         # SecureHeaders comes before Static so that static files and the
         # error pages (404, 400, 405, ...) carry its headers too.
         class #{m}::Endpoint < Bezel::Endpoint
-          def self.plugs -> Array[Bezel::Plug]
+          override def self.plugs -> Array[Bezel::Plug]
             [Bezel::Plug::RequestId.new,
              Bezel::Plug::Logger.new,
              Bezel::Plug::SecureHeaders.new,

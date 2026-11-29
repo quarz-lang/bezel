@@ -353,7 +353,7 @@ class CliTest < Test::Case
       assert(j.include?("  def perform(args: Args, job: Divider::Context) -> Void\n"), j)
       assert_equal(0, bezel(["gen", "job", "cleanup"], root)[0])
       c = read(root, "src/jobs/cleanup.qz")
-      assert(c.include?("  def perform(job: Divider::Context) -> Void\n") && !c.include?("job_args"), c)
+      assert(c.include?("  override def perform(job: Divider::Context) -> Void\n") && !c.include?("job_args"), c)
       assert(read(root, "src/jobs.qz").include?("def self.all -> Array[Type[Divider::Job]] = [Shop::Jobs::Cleanup, Shop::Jobs::SendWelcome]"))
       # Refused: the same name again, an argument named as enqueue's keywords.
       assert_equal(1, bezel(["gen", "job", "cleanup"], root)[0])
