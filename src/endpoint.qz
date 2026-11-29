@@ -95,6 +95,7 @@ data Runner(endpoint: Type[Endpoint], plugs: Array[Plug], app: App)
   # `conn` (the request id, security headers) but `DROPPED`.
   def answer(conn: Conn, error: StandardError) -> HTTP::Server::Response
     status = Conn.status_of(error)
+    Trace.event("bezel.error", ErrorEvent.new(error.class.name, status)) if Trace.on?
     if status >= 500 && !error.is_a?(HTTP::Error)
       begin
         endpoint.on_error(error, conn)
