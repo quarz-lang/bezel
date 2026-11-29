@@ -140,8 +140,8 @@ class Testing::Node
   def self.squish(text: String) -> String = text.gsub(/\s+/, " ").strip
 
   # :nodoc:
-  def inspect -> String = text? ? "#<text #{(@text || "").inspect}>" : "#<#{@tag} #{@attrs.inspect}>"
+  override def inspect -> String = text? ? "#<text #{(@text || "").inspect}>" : "#<#{@tag} #{@attrs.inspect}>"
 
   # :nodoc:
-  def to_s -> String = inspect
+  override def to_s -> String = inspect
 end

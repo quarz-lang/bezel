@@ -240,5 +240,5 @@ end
 
 # An endpoint for start's refusal (it never serves).
 class ConfigTestEndpoint < Bezel::Endpoint
-  def self.plugs -> Array[Bezel::Plug] = [Bezel.plug { |conn| conn.text("never") }]
+  override def self.plugs -> Array[Bezel::Plug] = [Bezel.plug { |conn| conn.text("never") }]
 end

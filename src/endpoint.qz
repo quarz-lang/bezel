@@ -5,7 +5,7 @@
 #
 # ```
 # class Shop < Bezel::Endpoint
-#   def self.plugs -> Array[Bezel::Plug]
+#   override def self.plugs -> Array[Bezel::Plug]
 #     [Bezel::Plug::RequestId.new,
 #      Bezel::Plug::Parsers.new,
 #      Bezel.plug { |conn| conn.text("hello #{conn.params.fetch("name", "you")}") }]

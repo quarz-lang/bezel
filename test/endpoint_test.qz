@@ -1,7 +1,7 @@
 require "test"
 
 class EndpointTestApp < Bezel::Endpoint
-  def self.plugs -> Array[Bezel::Plug]
+  override def self.plugs -> Array[Bezel::Plug]
     [Bezel::Plug::RequestId.new,
      Bezel::Plug::Parsers.new,
      Bezel::Plug::MethodOverride.new,
@@ -21,7 +21,7 @@ class EndpointTestApp < Bezel::Endpoint
      end]
   end
 
-  def self.on_error(error: Exception, conn: Bezel::Conn) -> Void
+  override def self.on_error(error: Exception, conn: Bezel::Conn) -> Void
     EndpointTestApp::ERRORS.update { |es| es.push("#{error.class.name} #{conn.path}") }
   end
 
@@ -189,14 +189,14 @@ class EndpointTest < Test::Case
 end
 
 class EndpointTestPages < Bezel::Endpoint
-  def self.plugs -> Array[Bezel::Plug] = [PlugTestPagesE.new]
+  override def self.plugs -> Array[Bezel::Plug] = [PlugTestPagesE.new]
 end
 
 class PlugTestPagesE
   include Bezel::Plug
   def initialize; end
   def call(conn: Bezel::Conn) -> Bezel::Conn = conn
-  def wrap(conn: Bezel::Conn, rest: (Bezel::Conn) -> Bezel::Conn) -> Bezel::Conn
+  override def wrap(conn: Bezel::Conn, rest: (Bezel::Conn) -> Bezel::Conn) -> Bezel::Conn
     out = rest.call(conn)
     out.error.is_a?(Bezel::NotFound) ? out.with(error: nil).html("<p>none</p>", status: 404) : out
   end

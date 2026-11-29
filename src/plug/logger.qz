@@ -12,7 +12,7 @@ data LogEvent(
   request_id: String?
 )
   # One line: `GET /users -> 200 in 1.2ms [id]`.
-  def to_s -> String
+  override def to_s -> String
     "#{method} #{path} -> #{status} in #{format("%.1f", duration.to_f * 1000.0)}ms#{request_id ? " [#{request_id}]" : ""}"
   end
 end
@@ -37,7 +37,7 @@ class Plug::Logger
 
   def call(conn: Conn) -> Conn = conn
 
-  def wrap(conn: Conn, rest: (Conn) -> Conn) -> Conn
+  override def wrap(conn: Conn, rest: (Conn) -> Conn) -> Conn
     return rest.call(conn) unless conn.config.log?(:info)
     out = rest.call(conn)
     report(conn, out.final_status, out.request_id || conn.request_id)

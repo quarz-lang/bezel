@@ -1,7 +1,7 @@
 require "test"
 
 class ServerTestApp < Bezel::Endpoint
-  def self.plugs -> Array[Bezel::Plug]
+  override def self.plugs -> Array[Bezel::Plug]
     [Bezel::Plug::RequestId.new,
      Bezel::Plug::Parsers.new,
      Bezel.plug do |conn|

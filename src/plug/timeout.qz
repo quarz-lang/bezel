@@ -17,7 +17,7 @@ class Plug::Timeout
 
   def call(conn: Conn) -> Conn = conn
 
-  def wrap(conn: Conn, rest: (Conn) -> Conn) -> Conn
+  override def wrap(conn: Conn, rest: (Conn) -> Conn) -> Conn
     begin
       Task.timeout(@limit) { rest.call(conn) }
     rescue Task::Timeout

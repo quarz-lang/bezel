@@ -24,7 +24,7 @@ test helpers, the template compiler, and the `bezel` command.
 
 ```crystal
 class Shop::Endpoint < Bezel::Endpoint
-  def self.plugs -> Array[Bezel::Plug]
+  override def self.plugs -> Array[Bezel::Plug]
     [Bezel::Plug::RequestId.new,
      Bezel::Plug::Logger.new,
      Bezel::Plug::SecureHeaders.new,       # before Static: files and error pages get them too

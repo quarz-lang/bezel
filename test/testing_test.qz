@@ -70,12 +70,12 @@ class TtAgedRouter < Bezel::Router
 end
 
 class TtAgedApp < Bezel::Endpoint
-  def self.plugs -> Array[Bezel::Plug] = [TtAgedRouter.new]
+  override def self.plugs -> Array[Bezel::Plug] = [TtAgedRouter.new]
 end
 
 class TtApp < Bezel::Endpoint
-  def self.plugs -> Array[Bezel::Plug] = [Bezel::Plug::Parsers.new, TtRouter.new]
-  def self.on_error(error: Exception, conn: Bezel::Conn) -> Void = nil
+  override def self.plugs -> Array[Bezel::Plug] = [Bezel::Plug::Parsers.new, TtRouter.new]
+  override def self.on_error(error: Exception, conn: Bezel::Conn) -> Void = nil
 end
 
 class TestingTest < Test::Case

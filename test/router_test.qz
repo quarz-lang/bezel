@@ -64,7 +64,7 @@ class RtLeaf < RtMid
   controller do
     plug :leaf_mark
   end
-  def index(conn: Bezel::Conn) -> Bezel::Conn = text(conn, "leaf #{conn.assign?(:b) || "-"} #{conn.assign?(:m) || "-"} #{conn.assign?(:l) || "-"}")
+  override def index(conn: Bezel::Conn) -> Bezel::Conn = text(conn, "leaf #{conn.assign?(:b) || "-"} #{conn.assign?(:m) || "-"} #{conn.assign?(:l) || "-"}")
   private def leaf_mark(conn: Bezel::Conn) -> Bezel::Conn = conn.assign(:l, "L")
 end
 
@@ -178,8 +178,8 @@ class RtPlainRouter < Bezel::Router
 end
 
 class RtPlainEndpoint < Bezel::Endpoint
-  def self.plugs -> Array[Bezel::Plug] = [RtPlainRouter.new]
-  def self.on_error(error: Exception, conn: Bezel::Conn) -> Void = nil
+  override def self.plugs -> Array[Bezel::Plug] = [RtPlainRouter.new]
+  override def self.on_error(error: Exception, conn: Bezel::Conn) -> Void = nil
 end
 
 class RtRouter < Bezel::Router
@@ -216,9 +216,9 @@ class RtRouter < Bezel::Router
 end
 
 class RtEndpoint < Bezel::Endpoint
-  def self.plugs -> Array[Bezel::Plug] = [Bezel::Plug::Parsers.new, Bezel::Plug::MethodOverride.new, RtRouter.new]
+  override def self.plugs -> Array[Bezel::Plug] = [Bezel::Plug::Parsers.new, Bezel::Plug::MethodOverride.new, RtRouter.new]
   # (Quiet: a test's 500s are expected.)
-  def self.on_error(error: Exception, conn: Bezel::Conn) -> Void = nil
+  override def self.on_error(error: Exception, conn: Bezel::Conn) -> Void = nil
 end
 
 class RouterTest < Test::Case

@@ -14,7 +14,7 @@ class TkRouter < Bezel::Router
 end
 
 class TkEndpoint < Bezel::Endpoint
-  def self.plugs -> Array[Bezel::Plug] = [TkRouter.new]
+  override def self.plugs -> Array[Bezel::Plug] = [TkRouter.new]
 end
 
 class TkCreateItems < Rotor::Migration

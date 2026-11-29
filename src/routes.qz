@@ -22,7 +22,7 @@ data Route(
 
   # The route as a line of `bezel routes`: name, method, pattern,
   # controller and action.
-  def to_s -> String = "#{(name || "").rjust(24)}  #{method.ljust(7)} #{pattern}  #{controller.name}##{action}"
+  override def to_s -> String = "#{(name || "").rjust(24)}  #{method.ljust(7)} #{pattern}  #{controller.name}##{action}"
 end
 
 # What a router's [routes] block runs on: it collects the routes. Paths

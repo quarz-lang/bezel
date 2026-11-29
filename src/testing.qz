@@ -15,7 +15,7 @@
 # end
 #
 # class TApp < Bezel::Endpoint
-#   def self.plugs -> Array[Bezel::Plug] = [TRouter.new]
+#   override def self.plugs -> Array[Bezel::Plug] = [TRouter.new]
 # end
 #
 # res = Bezel::Testing.get(TApp, "/")
