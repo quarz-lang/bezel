@@ -9,6 +9,11 @@ class TrUsers < Bezel::Controller
   def boom(conn: Bezel::Conn) -> Bezel::Conn
     raise ArgumentError.new("secret #{conn.params["token"]? || "-"}")
   end
+
+  def slow(conn: Bezel::Conn) -> Bezel::Conn
+    Task.sleep(5.seconds)
+    text(conn, "late")
+  end
 end
 
 class TrRouter < Bezel::Router
@@ -16,6 +21,7 @@ class TrRouter < Bezel::Router
     get "/users/{id}", TrUsers, :show
     post "/users/{id}", TrUsers, :show
     get "/boom", TrUsers, :boom
+    get "/slow", TrUsers, :slow
   end
 end
 
@@ -77,6 +83,19 @@ class TraceTest < Test::Case
     assert_equal(["http.server.route", "bezel.action", "bezel.error"], got.map { |e| e[0] })
     assert_equal({"class" => "ArgumentError", "status" => "500"}, got[2][1])
     got.each { |e| e[1].each_value { |v| assert_false(v.include?("s3cret"), e[0]) } }
+  end
+
+  # A request cancelled during its action (a client gone, a timeout): its
+  # route and action were reported, and no error page is, as a
+  # cancellation is not one. (bezel opens no operation of its own, so
+  # nothing of its is left open.)
+  def test_a_cancelled_request
+    got = events do
+      assert_raise(Task::Timeout) do
+        Task.timeout(100.ms) { TrEndpoint.call(HTTP::Server::Request.get("/slow")) }
+      end
+    end
+    assert_equal(["http.server.route", "bezel.action"], got.map { |e| e[0] })
   end
 
   # Nothing recorded outside a recorder, and the request is answered.
