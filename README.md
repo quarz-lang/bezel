@@ -131,6 +131,10 @@ Bezel.start(Shop::Endpoint, {dev: Bezel::Settings.new(database_url: "postgres://
   with one second, and a second signal ends the process. When one of
   them ends or raises, the others are shut down as well, and the first
   exception is raised again once all have stopped.
+- **Trace context from callers:** a server takes a request's `traceparent` as its trace's parent. A listener facing callers it does not trust can refuse it with `trust_trace_context: false`, whose requests then start traces of their own (std's `HTTP::Server` keyword, quarz#1288).
+  - It's given to `Bezel.server`, `Bezel.start` or `Bezel.main`, or with `BEZEL_TRUST_TRACE_CONTEXT=false` (or `Settings`' `trust_trace_context:`); `true` is the default. The keyword wins over the variable, which wins over the setting.
+  - A value other than `true` or `false` (any case) is a `Bezel::ConfigError` when the configuration loads.
+  - With two listeners, give it to the public one: `Bezel.server(Shop::Endpoint, app, port: 8080, trust_trace_context: false)`.
 
 A router declares its routes in one `routes` block, checked where it is
 compiled. A controller declares its plugs, one `plug` or `skip` line
