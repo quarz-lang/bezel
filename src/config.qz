@@ -52,16 +52,23 @@ end
 # | Variable | Setting | Default |
 # |---|---|---|
 # | BEZEL_ENV | [env]: `dev`, `test` or `prod` (or [.load]'s `env:`, which wins) | `prod`: set `BEZEL_ENV=dev` when developing ([Bezel::App.test] sets `test`) |
-# | HOST, PORT | where the server listens | `127.0.0.1` in `dev` and `test`, `0.0.0.0` in `prod`; `4000` |
+# | BEZEL_HOST; BEZEL_PORT, else PORT | where the server listens | `127.0.0.1` in `dev` and `test`, `0.0.0.0` in `prod`; `4000` |
 # | DATABASE_URL | the database, a [PG::Pool] behind [Rotor::Repo] | none |
-# | POOL_SIZE | the pool's connections | 10 |
+# | BEZEL_POOL_SIZE | the pool's connections | 10 |
 # | SECRET_KEY_BASE | the key sessions and tokens derive theirs from, 64 bytes or more (or [.load]'s `secret_key_base:`, which wins) | required in `prod`; in `dev`, a random one kept in `tmp/dev_secret` (made on first use, announced); in `test`, a random one per process |
-# | TRUSTED_PROXIES | proxies, separated by commas | none |
-# | TLS_CERT, TLS_KEY | paths of the certificate chain and its key (PEM): HTTPS; as a pair, over [Settings]' `tls_cert:` and `tls_key:` | none (behind a proxy) |
-# | LOG_LEVEL | `debug`, `info`, `warn` or `error` | `info` |
+# | BEZEL_TRUSTED_PROXIES | proxies, separated by commas | none |
+# | BEZEL_TLS_CERT, BEZEL_TLS_KEY | paths of the certificate chain and its key (PEM): HTTPS; as a pair, over [Settings]' `tls_cert:` and `tls_key:` | none (behind a proxy) |
+# | BEZEL_LOG_LEVEL | `debug`, `info`, `warn` or `error` | `info` |
 # | BEZEL_TRUST_TRACE_CONTEXT | [trust_trace_context]: `true` or `false` (any case), whether the server takes trace context (`traceparent`) from its callers | `true` |
 # | (none) | [password_params]: the cost of [Bezel::Password]'s hashes | `Crypto::Argon2::Params::DEFAULT` |
 # | (none) | [filter_parameters]: parameter names the error pages hide beside [Bezel::Params::FILTERED] | none |
+#
+# bezel's own variables carry the `BEZEL_` prefix (bezel#133): the
+# unprefixed `HOST`, `TRUSTED_PROXIES`, `TLS_CERT`, `TLS_KEY`,
+# `LOG_LEVEL` and `POOL_SIZE` are not read, an environment's being often
+# another program's. `PORT`, `DATABASE_URL` and `SECRET_KEY_BASE` are
+# the conventions platforms set; `BEZEL_PORT` wins over `PORT`. A
+# variable's value is read without its surrounding blanks.
 #
 # A value that does not parse (a port, a level, a proxy, a boolean, a
 # database URL, a certificate and its key, which are read), or a missing one that
@@ -135,7 +142,9 @@ data Config(
   # values (bezel#133), over BEZEL_ENV and SECRET_KEY_BASE, and are
   # checked as they are (`env` one of `:dev`, `:test`, `:prod`; the
   # secret 64 bytes or more, not the placeholder). A `String` secret is
-  # taken as its bytes, a [Bytes::Secret] as it is. A program with its
+  # taken as its bytes exactly, a [Bytes::Secret] as it is: unlike the
+  # variable's value, nothing is trimmed, so a secret read from a file
+  # with its final newline is not the same as the variable's. A program with its
   # own configuration gives these and [Settings] with `environ: {}`, and
   # names no variable:
   #
@@ -152,11 +161,13 @@ data Config(
     s = settings[env]? || Settings.new
     # Loopback outside `prod` (bezel#99): a development server on every
     # interface shows its error pages, and its sessions, to the network.
-    host = Config.var(environ, "HOST") || s.host || (env == :prod ? "0.0.0.0" : "127.0.0.1")
-    port = Config.int_var(environ, "PORT") || s.port || 4000
-    raise ConfigError.new("PORT must be within 0..65535, not #{port}") if port < 0 || port > 65_535
-    pool_size = Config.int_var(environ, "POOL_SIZE") || s.pool_size || 10
-    raise ConfigError.new("POOL_SIZE must be positive, not #{pool_size}") if pool_size < 1
+    host = Config.var(environ, "BEZEL_HOST") || s.host || (env == :prod ? "0.0.0.0" : "127.0.0.1")
+    # (BEZEL_PORT over PORT, the platforms' convention.)
+    port_name = Config.var(environ, "BEZEL_PORT").nil? ? "PORT" : "BEZEL_PORT"
+    port = Config.int_var(environ, port_name) || s.port || 4000
+    raise ConfigError.new("#{port_name} must be within 0..65535, not #{port}") if port < 0 || port > 65_535
+    pool_size = Config.int_var(environ, "BEZEL_POOL_SIZE") || s.pool_size || 10
+    raise ConfigError.new("BEZEL_POOL_SIZE must be positive, not #{pool_size}") if pool_size < 1
     db = Config.var(environ, "DATABASE_URL") || s.database_url
     if db
       begin
@@ -171,21 +182,21 @@ data Config(
         raise ConfigError.new("DATABASE_URL is not a postgres:// URL that pg reads (user, password, host, port, database and the parameters pg knows)")
       end
     end
-    proxies = Config.var(environ, "TRUSTED_PROXIES")&.split(",")&.map(&:strip)&.reject(&:empty?) || s.trusted_proxies || []
+    proxies = Config.var(environ, "BEZEL_TRUSTED_PROXIES")&.split(",")&.map(&:strip)&.reject(&:empty?) || s.trusted_proxies || []
     begin
       HTTP::Proxies.of(proxies)
     rescue ArgumentError => e
-      raise ConfigError.new("TRUSTED_PROXIES: #{e.message}")
+      raise ConfigError.new("BEZEL_TRUSTED_PROXIES: #{e.message}")
     end
-    level_name = Config.var(environ, "LOG_LEVEL")
+    level_name = Config.var(environ, "BEZEL_LOG_LEVEL")
     level = level_name ? level_name.downcase.to_sym : (s.log_level || :info)
     unless LOG_LEVELS.include?(level)
-      raise ConfigError.new("LOG_LEVEL must be debug, info, warn or error, not #{(level_name || level.to_s).inspect}")
+      raise ConfigError.new("BEZEL_LOG_LEVEL must be debug, info, warn or error, not #{(level_name || level.to_s).inspect}")
     end
-    cert = Config.var(environ, "TLS_CERT")
-    key = Config.var(environ, "TLS_KEY")
+    cert = Config.var(environ, "BEZEL_TLS_CERT")
+    key = Config.var(environ, "BEZEL_TLS_KEY")
     if cert.nil? != key.nil?
-      raise ConfigError.new("TLS_CERT and TLS_KEY go together: #{cert ? "TLS_KEY" : "TLS_CERT"} is missing")
+      raise ConfigError.new("BEZEL_TLS_CERT and BEZEL_TLS_KEY go together: #{cert ? "BEZEL_TLS_KEY" : "BEZEL_TLS_CERT"} is missing")
     end
     # (The variables as a pair over the settings' pair: never a path of
     # each.)
@@ -203,7 +214,7 @@ data Config(
       begin
         TLS::ServerConfig.new(certificate: File.read_bytes(cert), private_key: File.read_bytes(key))
       rescue TLS::Error => e
-        raise ConfigError.new("TLS_CERT/TLS_KEY: #{e.message}")
+        raise ConfigError.new("BEZEL_TLS_CERT/BEZEL_TLS_KEY: #{e.message}")
       end
     end
     trust_text = Config.var(environ, "BEZEL_TRUST_TRACE_CONTEXT")

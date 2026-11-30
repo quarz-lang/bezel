@@ -33,7 +33,7 @@ class ConfigTest < Test::Case
     prod = Bezel::Config.load("shop", environ: {"SECRET_KEY_BASE" => "s" * 64}, quiet: true)
     assert_equal("0.0.0.0", prod.host)
     assert_equal("127.0.0.1", load({"BEZEL_ENV" => "test"}).host)
-    assert_equal("0.0.0.0", load({"HOST" => "0.0.0.0"}).host)
+    assert_equal("0.0.0.0", load({"BEZEL_HOST" => "0.0.0.0"}).host)
     dev = load({}).secret_key_base
     # bezel#86: a secret, read from the file without its newline.
     assert_equal("#<Bytes::Secret>", dev.inspect)
@@ -60,7 +60,7 @@ class ConfigTest < Test::Case
 
   def test_environment_over_settings
     s = Bezel::Settings.new(host: "127.0.0.1", port: 5000, database_url: "postgres://localhost/dev", log_level: :debug)
-    c = load({"PORT" => "6000", "TRUSTED_PROXIES" => "10.0.0.0/8, ::1"}, {dev: s})
+    c = load({"PORT" => "6000", "BEZEL_TRUSTED_PROXIES" => "10.0.0.0/8, ::1"}, {dev: s})
     assert_equal("127.0.0.1", c.host)
     assert_equal(6000, c.port)
     assert_equal("postgres://localhost/dev", c.database_url)
@@ -157,15 +157,15 @@ class ConfigTest < Test::Case
     assert_raise(Bezel::ConfigError) { load({"BEZEL_ENV" => "staging"}) }
     assert_raise(Bezel::ConfigError) { load({"PORT" => "http"}) }
     assert_raise(Bezel::ConfigError) { load({"PORT" => "70000"}) }
-    assert_raise(Bezel::ConfigError) { load({"POOL_SIZE" => "0"}) }
-    assert_raise(Bezel::ConfigError) { load({"LOG_LEVEL" => "loud"}) }
-    e = assert_raise(Bezel::ConfigError) { load({"TLS_CERT" => "c.pem"}) }
-    assert_match(/TLS_KEY is missing/, e.message)
+    assert_raise(Bezel::ConfigError) { load({"BEZEL_POOL_SIZE" => "0"}) }
+    assert_raise(Bezel::ConfigError) { load({"BEZEL_LOG_LEVEL" => "loud"}) }
+    e = assert_raise(Bezel::ConfigError) { load({"BEZEL_TLS_CERT" => "c.pem"}) }
+    assert_match(/BEZEL_TLS_KEY is missing/, e.message)
     assert_raise(Bezel::ConfigError) { Bezel::Config.load("", environ: Hash[String, String].new, quiet: true) }
   end
 
   def test_levels
-    c = load({"LOG_LEVEL" => "WARN"})
+    c = load({"BEZEL_LOG_LEVEL" => "WARN"})
     assert_equal(:warn, c.log_level)
     assert_false(c.log?(:info))
     assert_true(c.log?(:error))
@@ -209,9 +209,9 @@ class ConfigTest < Test::Case
   end
 
   def test_checked_at_load
-    p = assert_raise(Bezel::ConfigError) { load({"TRUSTED_PROXIES" => "not an address"}) }
-    assert_match(/TRUSTED_PROXIES/, p.message)
-    t = assert_raise(Bezel::ConfigError) { load({"TLS_CERT" => "/nonexistent/c.pem", "TLS_KEY" => "/nonexistent/k.pem"}) }
+    p = assert_raise(Bezel::ConfigError) { load({"BEZEL_TRUSTED_PROXIES" => "not an address"}) }
+    assert_match(/BEZEL_TRUSTED_PROXIES/, p.message)
+    t = assert_raise(Bezel::ConfigError) { load({"BEZEL_TLS_CERT" => "/nonexistent/c.pem", "BEZEL_TLS_KEY" => "/nonexistent/k.pem"}) }
     assert_match(/cannot be read/, t.message)
     d = assert_raise(Bezel::ConfigError) { load({"DATABASE_URL" => "mysql://u:hunter2@h/d"}) }
     assert_match(/DATABASE_URL/, d.message)
@@ -227,6 +227,35 @@ class ConfigTest < Test::Case
     assert_equal("PGPORT: not a number from 1 to 65535", e.message)
     assert_false(e.message.include?("x-secret"))
     assert_equal("postgres://localhost/shop", load({"DATABASE_URL" => "postgres://localhost/shop"}).database_url)
+  end
+
+  # bezel#133 step 2: bezel's own variables carry the prefix; the old
+  # names are not read (no error, no warning): an environment's HOST or
+  # LOG_LEVEL is often another program's.
+  def test_the_unprefixed_names_are_not_read
+    old = {"HOST" => "0.0.0.0", "TRUSTED_PROXIES" => "not an address", "TLS_CERT" => "/nonexistent/c.pem",
+           "TLS_KEY" => "/nonexistent/k.pem", "LOG_LEVEL" => "loud", "POOL_SIZE" => "0"}
+    c = load(old)
+    assert_equal("127.0.0.1", c.host)
+    assert_true(c.trusted_proxies.empty?)
+    assert_nil(c.tls_cert)
+    assert_equal(:info, c.log_level)
+    assert_equal(10, c.pool_size)
+    n = load({"BEZEL_HOST" => "0.0.0.0", "BEZEL_TRUSTED_PROXIES" => "10.0.0.0/8", "BEZEL_LOG_LEVEL" => "warn", "BEZEL_POOL_SIZE" => "3"})
+    assert_equal(["0.0.0.0", ["10.0.0.0/8"], :warn, 3], [n.host, n.trusted_proxies, n.log_level, n.pool_size])
+  end
+
+  # PORT stays (the platforms' convention); BEZEL_PORT wins over it, and
+  # a bad value is named by the variable it came from.
+  def test_bezel_port_over_port
+    assert_equal(6000, load({"PORT" => "6000"}).port)
+    assert_equal(7000, load({"BEZEL_PORT" => "7000"}).port)
+    assert_equal(7000, load({"PORT" => "6000", "BEZEL_PORT" => "7000"}).port)
+    assert_equal(7000, load({"PORT" => "not a port", "BEZEL_PORT" => "7000"}).port)
+    e = assert_raise(Bezel::ConfigError) { load({"PORT" => "6000", "BEZEL_PORT" => "70000"}) }
+    assert_equal("BEZEL_PORT must be within 0..65535, not 70000", e.message)
+    p = assert_raise(Bezel::ConfigError) { load({"PORT" => "70000"}) }
+    assert_equal("PORT must be within 0..65535, not 70000", p.message)
   end
 
   # bezel#133: the environment and the secret as values. `none` reads
@@ -316,11 +345,11 @@ class ConfigTest < Test::Case
     assert_equal("Settings' tls_cert and tls_key go together: tls_key is missing", one.message)
     assert_nil(load({}, {dev: Bezel::Settings.new}).tls_cert)
     # The variables, as a pair, over the settings'.
-    v = assert_raise(Bezel::ConfigError) { load({"TLS_CERT" => "/nonexistent/v-cert.pem", "TLS_KEY" => "/nonexistent/v-key.pem"}, {dev: both}) }
+    v = assert_raise(Bezel::ConfigError) { load({"BEZEL_TLS_CERT" => "/nonexistent/v-cert.pem", "BEZEL_TLS_KEY" => "/nonexistent/v-key.pem"}, {dev: both}) }
     assert_equal("TLS file \"/nonexistent/v-cert.pem\" cannot be read", v.message)
     # A variable alone is refused, not paired with a setting.
-    half = assert_raise(Bezel::ConfigError) { load({"TLS_CERT" => "/nonexistent/v-cert.pem"}, {dev: both}) }
-    assert_match(/TLS_CERT and TLS_KEY go together/, half.message)
+    half = assert_raise(Bezel::ConfigError) { load({"BEZEL_TLS_CERT" => "/nonexistent/v-cert.pem"}, {dev: both}) }
+    assert_match(/BEZEL_TLS_CERT and BEZEL_TLS_KEY go together/, half.message)
     assert_match(/tls_cert: "\/nonexistent\/s-cert.pem"/, both.inspect)
   end
 

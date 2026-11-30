@@ -87,9 +87,9 @@ module Cli::Skeleton
           the routes; src/controllers/, src/views/ (templates `*.html.bz`,
           compiled by `bezel templates` into src/views/generated/, committed),
           src/models/, src/migrations/ (listed by src/migrations.qz).
-        - Settings per environment in src/config.qz; HOST, PORT, DATABASE_URL,
+        - Settings per environment in src/config.qz; BEZEL_HOST, PORT, DATABASE_URL,
           SECRET_KEY_BASE (required in prod) and the others from the environment.
-        - `bezel server` listens on 127.0.0.1 (set HOST=0.0.0.0 to reach it from
+        - `bezel server` listens on 127.0.0.1 (set BEZEL_HOST=0.0.0.0 to reach it from
           outside, as in a container); without SECRET_KEY_BASE, dev makes a random
           secret in tmp/dev_secret, which .gitignore leaves out.
         - The dev and test databases (src/config.qz) are reached over TCP on
@@ -138,7 +138,7 @@ module Cli::Skeleton
       QZ
       "src/config.qz" => <<~QZ,
         # The application's settings per environment; the environment's
-        # variables (HOST, PORT, DATABASE_URL, ...) override them. A local
+        # variables (BEZEL_HOST, PORT, DATABASE_URL, ...) override them. A local
         # server on `trust` or md5 needs `?require_auth=none` (or `md5`) in
         # these URLs (see the README).
         module #{m}::Config
