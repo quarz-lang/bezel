@@ -99,6 +99,20 @@ Bezel.start(Shop::Endpoint, {dev: Bezel::Settings.new(database_url: "postgres://
 - **[Bezel.start]** serves the endpoint with [HTTP::Server], opens a
   [PG::Pool] when there is a `DATABASE_URL`, and stops gracefully on
   `SIGTERM` and `SIGINT` (a second signal ends the process at once).
+  `also:` runs services beside the server and stops them with it, as
+  [Bezel.serve] does; `Bezel.main(…, also: […])` passes them on when it
+  serves. A tracing subscriber's batch task is one:
+
+  ```crystal
+  otel = OTel::Subscriber.from_env
+  Trace.subscribe(otel) unless otel.nil?
+  also: Array[Bezel::Service] = []
+  unless otel.nil?
+    o = otel.as(OTel::Subscriber)
+    also = [Bezel.service(run: -> { o.run }, shutdown: ->(g: Duration) { o.shutdown(g); nil })]
+  end
+  exit(Bezel.main(ARGV, Shop::Endpoint, Shop::Config.settings, router: Shop::Router, also: also))
+  ```
 - **[Bezel.serve]** does the same for several servers and services in
   one process: a public endpoint and an internal one on another port,
   and a job worker. Each server is made with [Bezel.server], the pool

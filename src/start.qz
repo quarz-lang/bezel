@@ -16,6 +16,10 @@
 # configuration ([Config.for_task] in prod without SECRET_KEY_BASE) is
 # refused at once ([Bezel::ConfigError]): it signs no session.
 #
+# `also` are services run beside the server and stopped with it, given
+# the same grace ([Bezel.serve]): a job worker, a tracing subscriber's
+# batch task.
+#
 # ```quarz no_run
 # # src/main.qz of an application
 # class Store < Bezel::Endpoint
@@ -25,7 +29,7 @@
 # Bezel.start(Store, {prod: Bezel::Settings.new(port: 8080)})
 # ```
 public def start(endpoint: Type[Endpoint], settings: Hash[Symbol, Settings] = {}, *, config: Config? = nil,
-                 grace: Duration = 30.seconds) -> Void
+                 grace: Duration = 30.seconds, also: Array[Service] = []) -> Void
   c = config || Config.load(app_name(endpoint), settings)
   if c.task?
     raise ConfigError.new("#{c.app}: a task's configuration (Bezel::Config.for_task) cannot serve: its SECRET_KEY_BASE is the placeholder, which signs no session; set SECRET_KEY_BASE and use Bezel::Config.load")
@@ -35,7 +39,7 @@ public def start(endpoint: Type[Endpoint], settings: Hash[Symbol, Settings] = {}
     srv = server(endpoint, App.new(c, pool))
     a = srv.local_address
     STDERR.puts "bezel: #{c.app} (#{c.env}) listening on #{c.tls_cert ? "https" : "http"}://#{a.host}:#{a.port}"
-    serve([srv], grace: grace)
+    serve([srv], grace: grace, also: also)
   ensure
     pool&.close
   end
