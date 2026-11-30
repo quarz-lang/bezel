@@ -1,7 +1,8 @@
 # The application's program: what `bezel` runs in it (`quarz run --
 # routes`), and serving without arguments. Returns the exit status.
 #
-# - (no arguments) or `server`: serves, as [Bezel.start].
+# - (no arguments) or `server`: serves, as [Bezel.start], running the
+#   services `also` beside the server (the other commands run none).
 # - `routes`: prints the router's routes, a line each ([Route#to_s]).
 # - `migrate [--to VERSION]`, `rollback [--steps N | --to VERSION]`,
 #   `status`: runs [Rotor::Migrator] with `migrations` over the
@@ -25,14 +26,14 @@
 # ```
 public def main(argv: Array[String], endpoint: Type[Endpoint], settings: Hash[Symbol, Settings] = {}, *,
                 router: Type[Router]? = nil, migrations: Array[Type[Rotor::Migration]] = [],
-                config: Config? = nil, out: IO = STDOUT) -> Int
+                config: Config? = nil, out: IO = STDOUT, also: Array[Service] = []) -> Int
   cmd = argv.first? || "server"
   rest = argv.empty? ? argv : argv[1...argv.size]
   begin
     case cmd
     when "server"
       Tasks.no_options(cmd, rest)
-      start(endpoint, settings, config: config)
+      start(endpoint, settings, config: config, also: also)
       0
     when "routes"
       Tasks.no_options(cmd, rest)
