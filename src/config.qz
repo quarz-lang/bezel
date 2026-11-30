@@ -23,14 +23,18 @@ data Settings(
   # Parameter names the error pages hide beside [Bezel::Params::FILTERED]
   # (a [String] is a part of the name, in any case; a [Regexp] a
   # pattern): [Bezel::Params#filtered].
-  filter_parameters: Array[String | Regexp]? = nil
+  filter_parameters: Array[String | Regexp]? = nil,
+  # Whether the server takes trace context from its callers
+  # ([HTTP::Server]'s `trust_trace_context:`); false for a listener
+  # facing callers it does not trust.
+  trust_trace_context: Bool? = nil
 )
   # The settings without the database's URL.
   override def inspect -> String
     "#<Bezel::Settings host: #{host.inspect}, port: #{port.inspect}, " +
       "database_url: #{database_url ? "(set)" : "nil"}, trusted_proxies: #{trusted_proxies.inspect}, " +
       "log_level: #{log_level.inspect}, pool_size: #{pool_size.inspect}, password_params: #{password_params.inspect}, " +
-      "filter_parameters: #{filter_parameters.inspect}>"
+      "filter_parameters: #{filter_parameters.inspect}, trust_trace_context: #{trust_trace_context.inspect}>"
   end
 
   # As [inspect].
@@ -50,11 +54,12 @@ end
 # | TRUSTED_PROXIES | proxies, separated by commas | none |
 # | TLS_CERT, TLS_KEY | paths of the certificate chain and its key (PEM): HTTPS | none (behind a proxy) |
 # | LOG_LEVEL | `debug`, `info`, `warn` or `error` | `info` |
+# | BEZEL_TRUST_TRACE_CONTEXT | [trust_trace_context]: `true` or `false` (any case), whether the server takes trace context (`traceparent`) from its callers | `true` |
 # | (none) | [password_params]: the cost of [Bezel::Password]'s hashes | `Crypto::Argon2::Params::DEFAULT` |
 # | (none) | [filter_parameters]: parameter names the error pages hide beside [Bezel::Params::FILTERED] | none |
 #
-# A value that does not parse (a port, a level, a proxy, a database
-# URL, a certificate and its key, which are read), or a missing one that
+# A value that does not parse (a port, a level, a proxy, a boolean, a
+# database URL, a certificate and its key, which are read), or a missing one that
 # is required, is a [Bezel::ConfigError] when the configuration is
 # loaded, before the server starts. Its [inspect] and [to_s] do not show the secret or the
 # database's URL.
@@ -94,7 +99,10 @@ data Config(
   password_params: Crypto::Argon2::Params = Crypto::Argon2::Params::DEFAULT,
   # Parameter names the error pages hide beside [Bezel::Params::FILTERED]
   # ([Bezel::Params#filtered]).
-  filter_parameters: Array[String | Regexp] = []
+  filter_parameters: Array[String | Regexp] = [],
+  # Whether the server takes trace context from its callers
+  # ([HTTP::Server]'s `trust_trace_context:`).
+  trust_trace_context: Bool = true
 )
   # Whether [secret_key_base] is the public placeholder of a task's
   # configuration ([.for_task] in `prod` without SECRET_KEY_BASE,
@@ -173,6 +181,19 @@ data Config(
         raise ConfigError.new("TLS_CERT/TLS_KEY: #{e.message}")
       end
     end
+    trust_text = Config.var(environ, "BEZEL_TRUST_TRACE_CONTEXT")
+    trust = true
+    if trust_text.nil?
+      # (Not `||`: a setting of false is a value, not a missing one.)
+      given_trust = s.trust_trace_context
+      trust = given_trust unless given_trust.nil?
+    else
+      case trust_text.strip.downcase
+      when "true" then trust = true
+      when "false" then trust = false
+      else raise ConfigError.new("BEZEL_TRUST_TRACE_CONTEXT must be true or false, not #{trust_text.inspect}")
+      end
+    end
     given = Config.var(environ, "SECRET_KEY_BASE")
     secret: Bytes::Secret? = nil
     if given
@@ -192,7 +213,7 @@ data Config(
       end
     end
     Config.new(app, env, host, port, db, pool_size, secret.as(Bytes::Secret), proxies, cert, key, level,
-               s.password_params || Crypto::Argon2::Params::DEFAULT, s.filter_parameters || [])
+               s.password_params || Crypto::Argon2::Params::DEFAULT, s.filter_parameters || [], trust)
   end
 
   # The configuration of a task that serves no request (a migration, a
@@ -319,7 +340,8 @@ data Config(
     "#<Bezel::Config app: #{app.inspect}, env: #{env.inspect}, host: #{host.inspect}, port: #{port}, " +
       "database_url: #{database_url ? "(set)" : "nil"}, pool_size: #{pool_size}, secret_key_base: <hidden>, " +
       "trusted_proxies: #{trusted_proxies.inspect}, tls: #{tls_cert ? "on" : "off"}, log_level: #{log_level.inspect}, " +
-      "password_params: #{password_params.inspect}, filter_parameters: #{filter_parameters.inspect}>"
+      "password_params: #{password_params.inspect}, filter_parameters: #{filter_parameters.inspect}, " +
+      "trust_trace_context: #{trust_trace_context}>"
   end
 
   # As [inspect].

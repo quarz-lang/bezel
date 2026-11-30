@@ -134,6 +134,61 @@ class ServerTest < Test::Case
     assert_equal(["run", "shutdown 30s", "ran"], seen)
   end
 
+  # The parent the server's operation had for a request carrying the
+  # recorder's context: nil (a root) when the listener does not trust it.
+  def parent_through(server: HTTP::Server) -> Int?
+    records = Trace::Testing.record do
+      Task.scope do |s|
+        s.spawn { server.serve }
+        begin
+          HTTP::Client.new(proxy: nil).get("http://127.0.0.1:#{server.local_address.port}/nothing").close
+        ensure
+          server.shutdown
+        end
+      end
+    end
+    found = records.find { |r| r.name == "http.server.request" }
+    assert_false(found.nil?)
+    found.as(Trace::Testing::Record).parent
+  end
+
+  def config(environ: Hash[String, String] = {}, settings: Hash[Symbol, Bezel::Settings] = {}) -> Bezel::Config
+    Bezel::Config.load("trust_test", settings, environ: {"BEZEL_ENV" => "test", "HOST" => "127.0.0.1"}.merge(environ))
+  end
+
+  # trust_trace_context: the keyword, the setting, the variable, the
+  # keyword over both; a server that does not trust gives its request
+  # no parent from the caller.
+  def test_trust_trace_context
+    assert_true(config.trust_trace_context)
+    assert_false(config({"BEZEL_TRUST_TRACE_CONTEXT" => "false"}).trust_trace_context)
+    assert_false(config({"BEZEL_TRUST_TRACE_CONTEXT" => " FALSE "}).trust_trace_context)
+    assert_true(config({"BEZEL_TRUST_TRACE_CONTEXT" => "True"}).trust_trace_context)
+    e = assert_raise(Bezel::ConfigError) { config({"BEZEL_TRUST_TRACE_CONTEXT" => "no"}) }
+    assert_match(/BEZEL_TRUST_TRACE_CONTEXT must be true or false/, e.message)
+    off = {test: Bezel::Settings.new(trust_trace_context: false)}
+    assert_false(config(settings: off).trust_trace_context)
+    # (The variable over the setting.)
+    assert_true(config({"BEZEL_TRUST_TRACE_CONTEXT" => "true"}, off).trust_trace_context)
+    trusting = Bezel::App.new(config)
+    untrusting = Bezel::App.new(config({"BEZEL_TRUST_TRACE_CONTEXT" => "false"}))
+    assert_false(parent_through(Bezel.server(ServerTestApp, trusting, port: 0)).nil?)
+    assert_nil(parent_through(Bezel.server(ServerTestApp, untrusting, port: 0)))
+    # The keyword over the configuration, both ways.
+    assert_nil(parent_through(Bezel.server(ServerTestApp, trusting, port: 0, trust_trace_context: false)))
+    assert_false(parent_through(Bezel.server(ServerTestApp, untrusting, port: 0, trust_trace_context: true)).nil?)
+  end
+
+  # Two listeners of one application with different settings: the
+  # public one takes no trace context, the internal one does.
+  def test_two_listeners_with_different_trust
+    app = Bezel::App.new(config)
+    public = Bezel.server(ServerTestApp, app, port: 0, trust_trace_context: false)
+    internal = Bezel.server(ServerTestApp, app, port: 0)
+    assert_nil(parent_through(public))
+    assert_false(parent_through(internal).nil?)
+  end
+
   # bezel#112: Bezel.serve, for several servers and services.
   def two_servers -> Array[HTTP::Server]
     app = Bezel::App.new(Bezel::Config.load("serve_test", environ: {"BEZEL_ENV" => "test", "HOST" => "127.0.0.1"}))

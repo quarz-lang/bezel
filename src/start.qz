@@ -18,7 +18,7 @@
 #
 # `also` are services run beside the server and stopped with it, given
 # the same grace ([Bezel.serve]): a job worker, a tracing subscriber's
-# batch task.
+# batch task. `trust_trace_context` is [Bezel.server]'s.
 #
 # ```quarz no_run
 # # src/main.qz of an application
@@ -29,14 +29,14 @@
 # Bezel.start(Store, {prod: Bezel::Settings.new(port: 8080)})
 # ```
 public def start(endpoint: Type[Endpoint], settings: Hash[Symbol, Settings] = {}, *, config: Config? = nil,
-                 grace: Duration = 30.seconds, also: Array[Service] = []) -> Void
+                 grace: Duration = 30.seconds, also: Array[Service] = [], trust_trace_context: Bool? = nil) -> Void
   c = config || Config.load(app_name(endpoint), settings)
   if c.task?
     raise ConfigError.new("#{c.app}: a task's configuration (Bezel::Config.for_task) cannot serve: its SECRET_KEY_BASE is the placeholder, which signs no session; set SECRET_KEY_BASE and use Bezel::Config.load")
   end
   pool = open_pool(c)
   begin
-    srv = server(endpoint, App.new(c, pool))
+    srv = server(endpoint, App.new(c, pool), trust_trace_context: trust_trace_context)
     a = srv.local_address
     STDERR.puts "bezel: #{c.app} (#{c.env}) listening on #{c.tls_cert ? "https" : "http"}://#{a.host}:#{a.port}"
     serve([srv], grace: grace, also: also)
@@ -209,11 +209,16 @@ end
 
 # The server [Bezel.start] runs, for `endpoint` in `app`, bound at once
 # (`port` 0 picks a free port: a test reads it from `local_address`),
-# not yet serving.
-public def server(endpoint: Type[Endpoint], app: App, *, port: Int? = nil) -> HTTP::Server
+# not yet serving. `trust_trace_context` is [HTTP::Server]'s (nil: the
+# configuration's, `BEZEL_TRUST_TRACE_CONTEXT`): false for a listener
+# facing callers it does not trust, whose requests then start traces of
+# their own; of two listeners, the public one.
+public def server(endpoint: Type[Endpoint], app: App, *, port: Int? = nil,
+                  trust_trace_context: Bool? = nil) -> HTTP::Server
   c = app.config
+  trust = trust_trace_context.nil? ? c.trust_trace_context : trust_trace_context.as(Bool)
   HTTP::Server.new(endpoint.handler(app), host: c.host, port: port || c.port,
-                   trusted_proxies: c.trusted_proxies, tls: c.tls)
+                   trusted_proxies: c.trusted_proxies, tls: c.tls, trust_trace_context: trust)
 end
 
 # The application's name for `endpoint`: its outermost namespace in
