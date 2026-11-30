@@ -319,6 +319,16 @@ end
 - `conn.session.renew` after a login drops the CSRF secret; `drop` then
   `put` starts a new session.
 
+Tracing goes through the standard `Trace` module: a request is the
+server's operation (`http.server.request`, reported by `HTTP::Server`),
+and bezel adds events to it where a route matched: `http.server.route`
+with the route's pattern (never the path) and `bezel.action` with the
+controller and the action, and `bezel.error` with the exception's class
+and the status when a request ends in an error page. Never a parameter,
+the session, a cookie, a header or an exception's message
+(`src/trace.qz`). With nothing subscribed each costs one `Trace.on?`
+check.
+
 An application is tested through its endpoint, in the test's task,
 without sockets ([Bezel::Testing]):
 

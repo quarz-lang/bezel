@@ -1,0 +1,126 @@
+require "test"
+require "trace"
+
+class TrUsers < Bezel::Controller
+  controller
+
+  def show(conn: Bezel::Conn) -> Bezel::Conn = text(conn, "user #{conn.params.int("id")}")
+
+  def boom(conn: Bezel::Conn) -> Bezel::Conn
+    raise ArgumentError.new("secret #{conn.params["token"]? || "-"}")
+  end
+
+  def slow(conn: Bezel::Conn) -> Bezel::Conn
+    Task.sleep(5.seconds)
+    text(conn, "late")
+  end
+end
+
+class TrRouter < Bezel::Router
+  routes do
+    get "/users/{id}", TrUsers, :show
+    post "/users/{id}", TrUsers, :show
+    get "/boom", TrUsers, :boom
+    get "/slow", TrUsers, :slow
+  end
+end
+
+class TrEndpoint < Bezel::Endpoint
+  override def self.plugs -> Array[Bezel::Plug] = [TrRouter.new]
+  override def self.on_error(error: Exception, conn: Bezel::Conn) -> Void = nil
+end
+
+# bezel's events through Trace (src/trace.qz): the route's pattern and
+# its controller and action where a route matched, an error page's class
+# and status; nothing from the request's values.
+class TraceTest < Test::Case
+  # The attributes as text, to compare.
+  def attrs(p: Trace::Payload) -> Hash[String, String]
+    out: Hash[String, String] = {}
+    p.attributes.each { |k, v| out = out.put(k, v.to_s) }
+    out
+  end
+
+  # The events reported outside any operation (here, with no server
+  # around the endpoint), by name and attributes.
+  def events(&: () -> Void) -> Array[[String, Hash[String, String]]]
+    all = Trace::Testing.record_all { yield }
+    all[1].map { |e| [e[0], attrs(e[1])] }
+  end
+
+  def test_a_matched_route
+    got = events do
+      res = TrEndpoint.call(HTTP::Server::Request.get("/users/7?token=abc"))
+      assert_equal(200, res.status)
+    end
+    assert_equal(["http.server.route", "bezel.action"], got.map { |e| e[0] })
+    assert_equal({"pattern" => "/users/{id}"}, got[0][1])
+    assert_equal({"controller" => "TrUsers", "action" => "show"}, got[1][1])
+  end
+
+  # No route: a 404 error page, and no route event.
+  def test_no_route
+    got = events { assert_equal(404, TrEndpoint.call(HTTP::Server::Request.get("/nothing")).status) }
+    assert_equal(["bezel.error"], got.map { |e| e[0] })
+    assert_equal({"class" => "Bezel::NotFound", "status" => "404"}, got[0][1])
+  end
+
+  # A path only other methods have: 405, and no route event.
+  def test_method_not_allowed
+    got = events do
+      res = TrEndpoint.call(HTTP::Server::Request.build("DELETE", "/users/7", HTTP::Headers.empty, ""))
+      assert_equal(405, res.status)
+    end
+    assert_false(got.any? { |e| e[0] == "http.server.route" || e[0] == "bezel.action" })
+  end
+
+  # An action that raises: the error's class and the status, never its
+  # message (which quotes a parameter here).
+  def test_an_action_raising
+    got = events do
+      assert_equal(500, TrEndpoint.call(HTTP::Server::Request.get("/boom?token=s3cret")).status)
+    end
+    assert_equal(["http.server.route", "bezel.action", "bezel.error"], got.map { |e| e[0] })
+    assert_equal({"class" => "ArgumentError", "status" => "500"}, got[2][1])
+    got.each { |e| e[1].each_value { |v| assert_false(v.include?("s3cret"), e[0]) } }
+  end
+
+  # A request cancelled during its action (a client gone, a timeout): its
+  # route and action were reported, and no error page is, as a
+  # cancellation is not one. (bezel opens no operation of its own, so
+  # nothing of its is left open.)
+  def test_a_cancelled_request
+    got = events do
+      assert_raise(Task::Timeout) do
+        Task.timeout(100.ms) { TrEndpoint.call(HTTP::Server::Request.get("/slow")) }
+      end
+    end
+    assert_equal(["http.server.route", "bezel.action"], got.map { |e| e[0] })
+  end
+
+  # Nothing recorded outside a recorder, and the request is answered.
+  def test_nothing_recorded
+    assert_equal(200, TrEndpoint.call(HTTP::Server::Request.get("/users/1")).status)
+  end
+
+  # Through a real server: the route and the action are events of the
+  # server's own operation.
+  def test_through_a_server
+    server = HTTP::Server.new(TrEndpoint.handler, host: "127.0.0.1", port: 0)
+    records = Trace::Testing.record do
+      Task.scope do |scope|
+        scope.spawn { server.serve }
+        begin
+          res = HTTP::Client.new.get("http://127.0.0.1:#{server.local_address.port}/users/3")
+          assert_equal("user 3", res.body.read)
+        ensure
+          server.shutdown
+        end
+      end
+    end
+    s = records.select { |r| r.name == "http.server.request" }[0]
+    assert_equal(["http.server.route", "bezel.action"], s.events.map { |e| e[0] })
+    assert_equal({"pattern" => "/users/{id}"}, attrs(s.events[0][1]))
+    assert_equal("/users/3", attrs(s.last)["path"])
+  end
+end

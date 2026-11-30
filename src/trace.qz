@@ -1,0 +1,36 @@
+require "trace"
+
+# What bezel reports through the standard [Trace] module (`require
+# "trace"`). A request's operation is the server's (`http.server.request`,
+# reported by `HTTP::Server`): bezel adds events to it, no span of its
+# own.
+#
+# | Name | Kind | Where | Payload |
+# |---|---|---|---|
+# | `http.server.route` | event | the router, when a route matched, before its pipelines | `HTTP::RouteEvent`: the route's pattern (`/users/{id}`), never the path; the event the standard `HTTP::Router` reports |
+# | `bezel.action` | event | the same place | [ActionEvent] |
+# | `bezel.error` | event | a request that ends in an error page | [ErrorEvent] |
+#
+# **Never exported:** parameters, the session, cookies, CSRF tokens,
+# request headers, an exception's message.
+#
+# With nothing listening, each costs one [Trace.on?] check: no payload
+# is built.
+
+# What a `bezel.action` event carries: the controller's class name and
+# the action's method name, names from the program's source, never a
+# value from the request.
+data ActionEvent(controller: String, action: String)
+  include Trace::Payload
+
+  def attributes -> Hash[String, Trace::Value] = {"controller" => controller, "action" => action}
+end
+
+# What a `bezel.error` event carries: the exception's class name and the
+# status of the error page, never the exception's message (it may quote
+# a parameter).
+data ErrorEvent(error_class: String, status: Int)
+  include Trace::Payload
+
+  def attributes -> Hash[String, Trace::Value] = {"class" => error_class, "status" => status}
+end
