@@ -36,52 +36,38 @@ The tests that need a database will use pg's `PG::Testing`:
 `PG_TEST_URL` when it is set (CI's `postgres:16` service sets it), else a
 throwaway cluster; the others need none.
 
-Long commands and waits (tests, builds, CI): follow the `long-jobs`
-skill (run them with `run_in_background`, keep the log and `exit=$?`,
-never use `pgrep -f` with a plain pattern).
+## What to load, and when
 
-- Work on a branch and open a pull request (below); stage files by explicit path.
-- Have the branch's diff reviewed by an agent other than its author
-  before the pull request leaves draft (commits on a draft are fine
-  without it): a fresh subagent, or another session that reviews the pull
-  request. One such review is enough; the pull request says which it was.
-  Fix what it finds that needs no decision.
-- Never print secrets (passwords, tokens).
-- Do not put a `Claude-Session:` line in commit messages, nor a Claude
-  session URL in pull request descriptions.
+The rules about commits, pull requests and issues are the same in every
+Quarz repository and are in skills: load the skill before the activity,
+every time. The bullets after the table are the rules that cannot wait
+for a skill to be loaded; they do not replace one.
 
-## Pull requests
+| When | Skill |
+|---|---|
+| a branch's first commit; opening, describing or updating a pull request (a rebase, a force-push, a changed body); asking for a review, doing one or receiving its findings; marking a pull request ready; after one is merged or closed | `pull-requests` |
+| filing an issue; recording a decision on one; finding a bug outside the pull request's scope | `issues` |
+| starting or waiting for a long command (tests, builds, CI) | `long-jobs` |
 
-- Open a draft pull request as soon as the branch has its first commit,
-  while the local checks run: CI then runs in parallel with `quarz test`.
-- Force-pushing after the review or the local checks changed
-  the commits is fine at any stage (amend or rebase as needed, onto
-  main too): the merge names the head commit it was approved on.
-- A rebase onto main that applied without conflicts needs no local rerun
-  of the full suite: CI runs it on the new head. Rerun the affected tests
-  locally when the rebase resolved a conflict or main changed a path the
-  branch touches.
-- Mark it ready for review only when the review of the branch's
-  diff and every local check above have passed; from then on
-  review every change, added or rewritten, before pushing it.
-- The description says what was verified.
-
-## Issues
-
-- Open work lives in GitHub issues of the repository that owns the code,
-  one per defect or change. The title is a sentence in the commit-message
-  style, saying what is wrong or what is wanted.
-- The body has the headings **Symptom**, **Reproducer**, **Cause** (when
-  known; say when it is a guess), **Direction** (`Decided (date): ...`,
-  or the options with a recommendation) and **Found in** (the pull
-  request or review that found it).
-- Labels: `bug`, `enhancement`, `documentation`; `soundness` when a
-  guarantee of the type or ownership system breaks (the highest
-  priority); `performance`; `design` when a language or API decision is
-  needed; `needs-decision` while it waits for the maintainer;
-  `after-0.1.0`.
+- Work on a branch. Every pull request opens as a draft, as soon as the
+  branch has its first commit, and its diff is reviewed by an agent
+  other than its author before it leaves draft; it leaves draft only
+  when that review, every local check above and CI have passed, and
+  from then on every change is reviewed before it is pushed. Fix the
+  findings that need no decision from the user; keep the ones that do,
+  go on, and ask about them together when the work is done. When two
+  review rounds of one pull request have each found a soundness hole,
+  stop patching and report the holes and the options to the user.
 - A bug found while implementing or reviewing that is outside the pull
   request's scope is filed as an issue that says which pull request
   found it, not fixed in that pull request nor left in a comment.
-- A pull request that fixes an issue says `Closes #N` in its description.
-  A decision taken about an issue is recorded as a comment on it.
+- Stage files by explicit path. A commit message says what changed and
+  why. No `Claude-Session:` line in a commit message, no Claude session
+  URL in a pull request's description.
+- When a pull request is merged or closed, remove what it left behind at
+  once (its worktree, its branches, the scratch directories):
+  `pull-requests`, section 6.
+- Never print secrets (passwords, tokens).
+  Leave credential commands to the user (`! command`) unless they ask.
+- The cog defines no version constant (`Foo::VERSION`): its version is
+  `Cog.toml`'s, and a fetched cog's is its tag's (Quarz's docs/10).
