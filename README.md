@@ -54,6 +54,21 @@ Bezel.start(Shop::Endpoint, {dev: Bezel::Settings.new(database_url: "postgres://
   block (`Bezel.plug { |conn| ... }`). A plug that answers halts the
   pipeline; an exception a plug raises halts it too, kept in the
   connection (`conn.error`) with what the plugs before it did.
+- **The request log** ([Bezel::Plug::Logger]) writes one line per request to standard error, or gives each [Bezel::LogEvent] to `on_event`.
+  - Through a program's own `Logger`, it takes the logger's level, format and fields. The event comes inside the request's operation, so with otel's `with_fields { otel.log_fields }` each line carries the request's `trace_id` and `span_id`:
+
+  ```crystal
+  LOG = Logger.new(STDOUT, format: Logger::Format::Json).with_fields { OTEL.log_fields }
+
+  Bezel::Plug::Logger.new(->(e: Bezel::LogEvent) {
+    LOG.info("request", method: e.method, path: e.path, status: e.status,
+             duration_ms: e.duration.to_f * 1000.0, request_id: e.request_id)
+  })
+  # {"time":"…","level":"info","msg":"request","method":"GET","path":"/items","status":200,
+  #  "duration_ms":0.07,"request_id":null,"trace_id":"7b44…","span_id":"4798…"}
+  ```
+
+  - Pass the event's fields, not `e.to_s`: a JSON logger keeps them queryable.
 - **An endpoint** lists its plugs in `def self.plugs`. A request no plug
   answers is a `404`. An exception is answered with the error page:
   [Bezel::NotFound], [Bezel::Forbidden] and the other [HTTP::Error]s with
