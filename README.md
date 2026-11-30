@@ -84,6 +84,19 @@ Bezel.start(Shop::Endpoint, {dev: Bezel::Settings.new(database_url: "postgres://
   holds the String it came as. `Config#task?` tells a task's
   configuration whose secret is the placeholder (`for_task` in `prod`
   without one), which signs nothing.
+- **Values, not variables** (bezel#133): a program with its own configuration gives bezel values, and names no variable.
+  - `Config.load` and `for_task` take `env:` (`:dev`, `:test`, `:prod`) and `secret_key_base:` (a `String` or a `Bytes::Secret`). Each wins over its variable and is checked as the variable is, the error naming the keyword.
+  - `Settings` carries the rest, the TLS paths included (`tls_cert:`, `tls_key:`).
+  - With `environ: {}`, no variable is read:
+
+  ```crystal
+  config = Bezel::Config.load("shop", {prod: Bezel::Settings.new(port: 8080, database_url: url, tls_cert: cert, tls_key: key)},
+                              env: :prod, secret_key_base: secret, environ: {})
+  exit(Bezel.main(ARGV, Shop::Endpoint, router: Shop::Router, config: config))
+  ```
+
+  - `environ:` is for reading the variables from somewhere other than the process, such as a test's hash; `{}` reads none.
+  - Without the keywords, everything is read as before.
 - **The database URL:** pg answers md5, or no authentication at all, only
   from a server authenticated otherwise (a unix socket, or TLS verified
   against roots) unless the URL's `require_auth` lists them
