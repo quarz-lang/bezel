@@ -205,7 +205,7 @@ class PlugTest < Test::Case
   def test_logger_silent_above_info
     events = Atom.new(Array[String].new)
     rec = Bezel::Plug::Logger.new(->(e: Bezel::LogEvent) { events.update { |es| es.push(e.to_s) }; nil })
-    app = Bezel::App.new(Bezel::Config.load("t", environ: {"BEZEL_ENV" => "test", "LOG_LEVEL" => "warn"}))
+    app = Bezel::App.new(Bezel::Config.load("t", environ: {"BEZEL_ENV" => "test", "BEZEL_LOG_LEVEL" => "warn"}))
     plugs: Array[Bezel::Plug] = [rec, Bezel.plug { |c| c.text("x") }]
     Bezel::Plug.run(plugs, Bezel::Conn.build(req, app))
     assert_equal(0, events.value.size)

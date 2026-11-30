@@ -3,8 +3,8 @@
 # `{dev: MyApp::Config.dev, ...}`, its name taken from the endpoint's
 # namespace, MyApp::Endpoint giving `my_app`; or `config` when given),
 # opens the database's pool when there is a DATABASE_URL, and runs an
-# [HTTP::Server] with the endpoint's handler on HOST:PORT (HTTPS with
-# TLS_CERT and TLS_KEY).
+# [HTTP::Server] with the endpoint's handler on its host and port (HTTPS with
+# BEZEL_TLS_CERT and BEZEL_TLS_KEY).
 #
 # SIGTERM shuts the server down gracefully: no new connections, the
 # requests in flight given `grace` to finish, then cancelled; SIGINT
@@ -65,7 +65,7 @@ public def service(*, run: shareable () -> Void, shutdown: shareable (Duration) 
 # what else it runs (a job worker).
 #
 # Each server's `serve` and each service's `run` runs in a task of its
-# own; a line `bezel: serving on HOST:PORT` (`bezel: serving on a UNIX
+# own; a line `bezel: serving on <host>:<port>` (`bezel: serving on a UNIX
 # socket`, `bezel: serving a server already shut down`) is printed for
 # each server first. SIGTERM shuts them all down
 # at once, each server with `grace` for its requests in flight

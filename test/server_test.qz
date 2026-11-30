@@ -21,7 +21,7 @@ class ServerTest < Test::Case
   override def self.serial? -> Bool = true
 
   def test_through_a_real_server
-    app = Bezel::App.new(Bezel::Config.load("server_test", environ: {"BEZEL_ENV" => "test", "HOST" => "127.0.0.1"}))
+    app = Bezel::App.new(Bezel::Config.load("server_test", environ: {"BEZEL_ENV" => "test", "BEZEL_HOST" => "127.0.0.1"}))
     server = Bezel.server(ServerTestApp, app, port: 0)
     port = server.local_address.port
     Task.scope do |s|
@@ -41,7 +41,7 @@ class ServerTest < Test::Case
 
   def test_start_refuses_a_task_s_configuration
     # (Local and on a free port, should the check ever regress.)
-    task = Bezel::Config.for_task("server_test_app", environ: {"BEZEL_ENV" => "prod", "HOST" => "127.0.0.1", "PORT" => "0"})
+    task = Bezel::Config.for_task("server_test_app", environ: {"BEZEL_ENV" => "prod", "BEZEL_HOST" => "127.0.0.1", "PORT" => "0"})
     e = assert_raise(Bezel::ConfigError) { Bezel.start(ServerTestApp, config: task) }
     assert_match(/task's configuration .* cannot serve/, e.message)
     # Through `Bezel.main`: a message and status 1, not a trace.
@@ -52,7 +52,7 @@ class ServerTest < Test::Case
     probe = TCPServer.new("127.0.0.1", 0)
     port = probe.local_address.port
     probe.close
-    c = Bezel::Config.load("start_test", environ: {"BEZEL_ENV" => "test", "HOST" => "127.0.0.1", "PORT" => port.to_s})
+    c = Bezel::Config.load("start_test", environ: {"BEZEL_ENV" => "test", "BEZEL_HOST" => "127.0.0.1", "PORT" => port.to_s})
     out = Task.scope do |s|
       t = s.spawn do
         Bezel.start(ServerTestApp, config: c, grace: 1.second)
@@ -83,7 +83,7 @@ class ServerTest < Test::Case
     probe = TCPServer.new("127.0.0.1", 0)
     port = probe.local_address.port
     probe.close
-    c = Bezel::Config.load("start_test", environ: {"BEZEL_ENV" => "test", "HOST" => "127.0.0.1", "PORT" => port.to_s})
+    c = Bezel::Config.load("start_test", environ: {"BEZEL_ENV" => "test", "BEZEL_HOST" => "127.0.0.1", "PORT" => port.to_s})
     seen = Atom[Array[String]].new([])
     stop = Channel[Nil].new
     svc = Bezel.service(run: -> {
@@ -153,7 +153,7 @@ class ServerTest < Test::Case
   end
 
   def config(environ: Hash[String, String] = {}, settings: Hash[Symbol, Bezel::Settings] = {}) -> Bezel::Config
-    Bezel::Config.load("trust_test", settings, environ: {"BEZEL_ENV" => "test", "HOST" => "127.0.0.1"}.merge(environ))
+    Bezel::Config.load("trust_test", settings, environ: {"BEZEL_ENV" => "test", "BEZEL_HOST" => "127.0.0.1"}.merge(environ))
   end
 
   # trust_trace_context: the keyword, the setting, the variable, the
@@ -191,7 +191,7 @@ class ServerTest < Test::Case
 
   # bezel#112: Bezel.serve, for several servers and services.
   def two_servers -> Array[HTTP::Server]
-    app = Bezel::App.new(Bezel::Config.load("serve_test", environ: {"BEZEL_ENV" => "test", "HOST" => "127.0.0.1"}))
+    app = Bezel::App.new(Bezel::Config.load("serve_test", environ: {"BEZEL_ENV" => "test", "BEZEL_HOST" => "127.0.0.1"}))
     [Bezel.server(ServerTestApp, app, port: 0), Bezel.server(ServerTestApp, app, port: 0)]
   end
 

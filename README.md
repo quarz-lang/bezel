@@ -37,7 +37,7 @@ class Shop::Endpoint < Bezel::Endpoint
   end
 end
 
-# HOST, PORT, DATABASE_URL, SECRET_KEY_BASE... from the environment, over
+# BEZEL_HOST, PORT, DATABASE_URL, SECRET_KEY_BASE... from the environment, over
 # the application's settings for its BEZEL_ENV (prod when unset: run with
 # BEZEL_ENV=dev when developing)
 Bezel.start(Shop::Endpoint, {dev: Bezel::Settings.new(database_url: "postgres://localhost/shop_dev"),
@@ -68,12 +68,12 @@ Bezel.start(Shop::Endpoint, {dev: Bezel::Settings.new(database_url: "postgres://
   not `key` alone or `keyword`. An application adds its own names with
   [Bezel::Settings]'s `filter_parameters:` (a `String` is a part of the
   name, in any case; a `Regexp` a pattern), which add to the list.
-- **[Bezel::Config]** reads `BEZEL_ENV` (`dev`, `test`, `prod`; `prod` when unset, so that a deploy that forgets it shows no backtraces), `HOST`,
-  `PORT`, `DATABASE_URL`, `POOL_SIZE`, `SECRET_KEY_BASE` (required in
-  `prod`, 64 bytes or more), `TRUSTED_PROXIES`, `TLS_CERT`/`TLS_KEY` and
-  `LOG_LEVEL` over the application's own [Bezel::Settings] per
+- **[Bezel::Config]** reads `BEZEL_ENV` (`dev`, `test`, `prod`; `prod` when unset, so that a deploy that forgets it shows no backtraces), `BEZEL_HOST`,
+  `BEZEL_PORT` (else `PORT`), `DATABASE_URL`, `BEZEL_POOL_SIZE`, `SECRET_KEY_BASE` (required in
+  `prod`, 64 bytes or more), `BEZEL_TRUSTED_PROXIES`, `BEZEL_TLS_CERT`/`BEZEL_TLS_KEY`,
+  `BEZEL_LOG_LEVEL` and `BEZEL_TRUST_TRACE_CONTEXT` over the application's own [Bezel::Settings] per
   environment. Outside `prod`, the server listens on `127.0.0.1` unless
-  `HOST` says otherwise (`HOST=0.0.0.0` in a container), and without
+  `BEZEL_HOST` says otherwise (`BEZEL_HOST=0.0.0.0` in a container), and without
   `SECRET_KEY_BASE` `dev` uses a random secret it keeps in
   `tmp/dev_secret` (made on first use; keep `tmp/` out of version
   control), `test` one per process. `Config#secret_key_base` is a
@@ -84,6 +84,17 @@ Bezel.start(Shop::Endpoint, {dev: Bezel::Settings.new(database_url: "postgres://
   holds the String it came as. `Config#task?` tells a task's
   configuration whose secret is the placeholder (`for_task` in `prod`
   without one), which signs nothing.
+- **Renamed variables** (bezel#133, **breaking**): bezel's own variables carry the `BEZEL_` prefix, and the old names are no longer read, with no warning, since an unprefixed `HOST` or `LOG_LEVEL` is often another program's:
+
+  | Was | Now |
+  |---|---|
+  | `HOST` | `BEZEL_HOST` |
+  | `TRUSTED_PROXIES` | `BEZEL_TRUSTED_PROXIES` |
+  | `TLS_CERT`, `TLS_KEY` | `BEZEL_TLS_CERT`, `BEZEL_TLS_KEY` |
+  | `LOG_LEVEL` | `BEZEL_LOG_LEVEL` |
+  | `POOL_SIZE` | `BEZEL_POOL_SIZE` |
+
+  `PORT`, `DATABASE_URL` and `SECRET_KEY_BASE` stay, as the conventions platforms set; `BEZEL_PORT` is read too and wins over `PORT`. A deployment that set an old name sets the new one; a program that builds `environ:` itself gives values instead (below).
 - **Values, not variables** (bezel#133): a program with its own configuration gives bezel values, and names no variable.
   - `Config.load` and `for_task` take `env:` (`:dev`, `:test`, `:prod`) and `secret_key_base:` (a `String` or a `Bytes::Secret`). Each wins over its variable and is checked as the variable is, the error naming the keyword.
   - `Settings` carries the rest, the TLS paths included (`tls_cert:`, `tls_key:`).
