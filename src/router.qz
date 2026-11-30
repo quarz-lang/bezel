@@ -211,15 +211,6 @@ abstract class Router
 
   # `route`'s pipelines, then its controller's action, with the
   # pattern's parameters in the request.
-  # :nodoc:
-  # The route's events (src/trace.qz): its pattern, never the path, and
-  # its controller and action.
-  def self.report(route: Route) -> Void
-    Trace.event("http.server.route", HTTP::RouteEvent.new(route.pattern))
-    Trace.event("bezel.action", ActionEvent.new(route.controller.name, route.action.to_s))
-    nil
-  end
-
   private def run_route(conn: Conn, route: Route, found_params: Hash[String, String]) -> Conn
     Router.report(route) if Trace.on?
     routed = conn.with(request: conn.request.with(params: conn.request.params.merge(found_params)))
@@ -229,5 +220,14 @@ abstract class Router
     controller = route.controller
     action = route.action
     Plug.run(plugs, routed, ->(c: Conn) { controller.make.dispatch(action, c) })
+  end
+
+  # :nodoc:
+  # The route's events (src/trace.qz): its pattern, never the path, and
+  # its controller and action.
+  def self.report(route: Route) -> Void
+    Trace.event("http.server.route", HTTP::RouteEvent.new(route.pattern))
+    Trace.event("bezel.action", ActionEvent.new(route.controller.name, route.action.to_s))
+    nil
   end
 end
