@@ -34,6 +34,22 @@ class CliTest < Test::Case
     File.join(dir, "shop")
   end
 
+  # A lock's cogs, `name version` each, in its order.
+  def self.resolved(lock: String) -> Array[String]
+    out: Array[String] = []
+    name: String? = nil
+    lock.lines.each do |l|
+      if (m = l.match(/\A\s*name\s*=\s*"([^"]*)"/))
+        name = m[1]
+      elsif (m = l.match(/\A\s*version\s*=\s*"([^"]*)"/))
+        n = name
+        out = out.push("#{n} #{m[1]}") unless n.nil?
+        name = nil
+      end
+    end
+    out
+  end
+
   # `quarz check` in `root`: its status and output.
   def quarz_check(root: String) -> Process::Output
     Process.sh("cd #{Cli.quote(root)} && exec #{Cli.quote(Cli.quarz)} check 2>&1")
@@ -70,6 +86,9 @@ class CliTest < Test::Case
       assert_equal(0, bezel(["migrations", "--check"], root)[0])
       res = quarz_check(root)
       assert(res.success?, res.stdout)
+      # (bezel#129: what the application was checked against, in the log
+      # of a run that passes too.)
+      CliTest.resolved(read(root, "Cog.lock")).each { |l| puts("generated app: #{l}") }
       t = Process.sh("cd #{Cli.quote(root)} && exec #{Cli.quote(Cli.quarz)} test 2>&1")
       assert(t.success?, t.stdout)
       status, out = bezel(["routes"], File.join(root, "src"))
