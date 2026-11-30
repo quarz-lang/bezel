@@ -68,7 +68,7 @@ module Cli::Gen
   # place a nested declaration is the application's own: modules are not
   # reopened). (A text scan: a heredoc's line may be taken for a
   # declaration, which the message names.)
-  def self.undeclared(app: Cli::App, name: String) -> Void
+  def self.undeclared(app: Cli::App, name: String)
     decl = "[ \\t]*(abstract[ \\t]+)?(class|module|data|enum|type)[ \\t]+"
     tail = "([^A-Za-z0-9_:].*)?\\z"
     whole = Regexp.new("\\A" + decl + Regexp.escape(name) + tail)
@@ -112,7 +112,7 @@ module Cli::Gen
   # exist, adds `routes` to the router, then recompiles the templates
   # and the migrations' list when `files` holds some; takes everything
   # back when a step fails.
-  def self.apply(app: Cli::App, files: Array[[String, String]], routes: Array[String], out: IO) -> Void
+  def self.apply(app: Cli::App, files: Array[[String, String]], routes: Array[String], out: IO)
     files.each { |f| raise Cli::Error.new("#{f[0]} exists already") if File.exist?(File.join(app.root, f[0])) }
     router = File.join(app.root, "src", "router.qz")
     old_router = File.exist?(router) ? File.read(router) : nil

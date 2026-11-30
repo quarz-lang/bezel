@@ -11,7 +11,7 @@ class Panel
 
   def initialize(@title: String, @class_name: String? = nil, @footer: Bezel::Html = Bezel::Html.empty); end
 
-  def render(h: Bezel::HtmlBuilder, content: Bezel::Html) -> Void
+  def render(h: Bezel::HtmlBuilder, content: Bezel::Html)
     h.section(class_name: ["panel", @class_name]) do
       h.h2(@title)
       h.append(content)
@@ -28,7 +28,7 @@ module Ui
 
     def initialize(@label: String); end
 
-    def render(h: Bezel::HtmlBuilder, content: Bezel::Html) -> Void
+    def render(h: Bezel::HtmlBuilder, content: Bezel::Html)
       h.span(@label, class_name: "badge")
     end
   end

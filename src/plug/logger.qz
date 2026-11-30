@@ -45,7 +45,7 @@ class Plug::Logger
   end
 
   # :nodoc:
-  def report(conn: Conn, status: Int, request_id: String?) -> Void
+  def report(conn: Conn, status: Int, request_id: String?)
     path = LogText.escape(conn.path)
     event = LogEvent.new(conn.method, path, status, Time.monotonic - conn.started, request_id)
     f = @on_event

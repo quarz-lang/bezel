@@ -98,7 +98,7 @@ class Plug::CSRF
 
   # :nodoc:
   # Refuses a request from another origin (Origin, Sec-Fetch-Site).
-  def self.check_origin(conn: Conn) -> Void
+  def self.check_origin(conn: Conn)
     if conn.header("sec-fetch-site")&.downcase == "cross-site"
       raise InvalidCSRFToken.new("cross-site request refused")
     end

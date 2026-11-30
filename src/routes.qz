@@ -56,7 +56,7 @@ class RouteBuilder
 
   # Routes the block declares under `path`, through `pipeline` (after the
   # enclosing scopes' pipelines) and with names prefixed by `as` and `_`.
-  def scope(path: String, *, pipeline: Symbol? = nil, as: String? = nil, &block: RouteBuilder.() -> Void) -> Void
+  def scope(path: String, *, pipeline: Symbol? = nil, as: String? = nil, &block: RouteBuilder.() -> Void)
     saved = [@prefix, @name_prefix]
     saved_pipelines = @pipelines
     @prefix = RouteBuilder.join(@prefix, path)
@@ -101,7 +101,7 @@ class RouteBuilder
   # | update | PATCH and PUT /users/{id} | user |
   # | delete | DELETE /users/{id} | user |
   def resources(path: String, controller: Type[Controller], *, only: Array[Symbol] = ACTIONS,
-                except: Array[Symbol] = []) -> Void
+                except: Array[Symbol] = [])
     resource_routes(path, controller, only, except)
   end
 
@@ -109,7 +109,7 @@ class RouteBuilder
   # (`resources "/posts", Posts do resources "/comments", Comments end`:
   # `/posts/{post_id}/comments`, named `post_comments`).
   def resources(path: String, controller: Type[Controller], *, only: Array[Symbol] = ACTIONS,
-                except: Array[Symbol] = [], &block: RouteBuilder.() -> Void) -> Void
+                except: Array[Symbol] = [], &block: RouteBuilder.() -> Void)
     singular = resource_routes(path, controller, only, except)
     saved = [@prefix, @name_prefix]
     @prefix = RouteBuilder.join(@prefix, path.delete_suffix("/")) + "/{#{singular}_id}"
@@ -154,7 +154,7 @@ class RouteBuilder
   end
 
   # :nodoc:
-  def add(method: String, path: String, controller: Type[Controller], action: Symbol, as: String?) -> Void
+  def add(method: String, path: String, controller: Type[Controller], action: Symbol, as: String?)
     pattern = RouteBuilder.join(@prefix, path)
     pat = HTTP::Pattern.parse(pattern)
     @routes.each do |r|

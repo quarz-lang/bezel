@@ -31,7 +31,7 @@ abstract class Endpoint
   # method [Plug::MethodOverride] set, the body's parameters). By default to standard error, with its
   # backtrace; override it to send errors elsewhere. An exception it
   # raises is written to standard error and goes no further.
-  def self.on_error(error: Exception, conn: Conn) -> Void
+  def self.on_error(error: Exception, conn: Conn)
     STDERR.puts error_line(error, conn)
     error.backtrace.first(20).each { |l| STDERR.puts "  #{l}" }
   end

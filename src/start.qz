@@ -29,7 +29,7 @@
 # Bezel.start(Store, {prod: Bezel::Settings.new(port: 8080)})
 # ```
 public def start(endpoint: Type[Endpoint], settings: Hash[Symbol, Settings] = {}, *, config: Config? = nil,
-                 grace: Duration = 30.seconds, also: Array[Service] = [], trust_trace_context: Bool? = nil) -> Void
+                 grace: Duration = 30.seconds, also: Array[Service] = [], trust_trace_context: Bool? = nil)
   c = config || Config.load(app_name(endpoint), settings)
   if c.task?
     raise ConfigError.new("#{c.app}: a task's configuration (Bezel::Config.for_task) cannot serve: its SECRET_KEY_BASE is the placeholder, which signs no session; set SECRET_KEY_BASE and use Bezel::Config.load")
@@ -104,7 +104,7 @@ public def service(*, run: shareable () -> Void, shutdown: shareable (Duration) 
 #
 # [ArgumentError] when there is neither a server nor a service; the first
 # exception a server or a service ended with.
-public def serve(servers: Array[HTTP::Server], *, grace: Duration = 30.seconds, also: Array[Service] = []) -> Void
+public def serve(servers: Array[HTTP::Server], *, grace: Duration = 30.seconds, also: Array[Service] = [])
   raise ArgumentError.new("Bezel.serve: no server and no service") if servers.empty? && also.empty?
   stopping = Atom.new(false)
   signals = Atom.new(0)

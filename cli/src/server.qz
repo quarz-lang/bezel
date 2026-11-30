@@ -142,7 +142,7 @@ module Cli::Server
   # Stops `child`: TERM, then KILL after `STOP_GRACE`. When the child got
   # an interrupt itself (`ints` counts one), it has `STOP_GRACE` to end
   # first; a second interrupt or `hurry` cuts that short.
-  def self.stop_child(child: Process::Child?, ints: Atom[Int], hurry: Atom[Bool]) -> Void
+  def self.stop_child(child: Process::Child?, ints: Atom[Int], hurry: Atom[Bool])
     return if child.nil? || !child.running?
     deadline = Time.monotonic + STOP_GRACE
     while ints.get == 1 && !hurry.get && child.running? && Time.monotonic < deadline
@@ -156,6 +156,5 @@ module Cli::Server
       child.kill
       child.wait
     end
-    nil
   end
 end

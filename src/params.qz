@@ -372,7 +372,7 @@ module ParamTree
     def entry?(name: String) -> Node? = @entries[name]?
 
     # Stores `value` at `name` then `path`.
-    def store(name: String, path: Array[String], value: String) -> Void
+    def store(name: String, path: Array[String], value: String)
       if path.empty?
         @entries[name] = Str.new(value)
         return

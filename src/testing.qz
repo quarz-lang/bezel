@@ -122,7 +122,7 @@ module Testing
   end
 
   # :nodoc:
-  def self.check_status(res: HTTP::Server::Response, status: Int) -> Void
+  def self.check_status(res: HTTP::Server::Response, status: Int)
     Testing.fail("expected status #{status}, got #{res.status}: #{Testing.excerpt(res)}") unless res.status == status
   end
 
@@ -306,7 +306,7 @@ class Testing::Client
   # the session's cookie written with `values` added (`{"user_id" =>
   # "7"}`), as if a login had put them. Needs the session's cookie name:
   # `session_key:`, or a response that set it.
-  def login_as(values: Hash[String, String]) -> Void
+  def login_as(values: Hash[String, String])
     key = session_key || raise ArgumentError.new("login_as needs the session's cookie: give session_key:, or make a request first")
     merged = session
     values.each { |k, v| merged = merged.put(k, v) }
@@ -315,7 +315,6 @@ class Testing::Client
     store = Session::CookieStore.new(key: key, max_age: 86_400)
     conn = Conn.bare(HTTP::Server::Request.get("/"), @app)
     @cookies = @cookies.put(key, store.encode(conn, merged))
-    nil
   end
 
   # The session cookie's name: given, else the first cookie that
@@ -363,7 +362,7 @@ class Testing::Client
   end
 
   # :nodoc:
-  def take(res: HTTP::Server::Response) -> Void
+  def take(res: HTTP::Server::Response)
     res.headers.all("set-cookie").each do |sc|
       pair = sc.partition(";")[0]
       name, eq, value = pair.partition("=")
