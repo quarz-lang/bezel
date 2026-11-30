@@ -1,0 +1,6 @@
+# bezel#133: run by config_test. dev without a secret announces the one it
+# makes (on standard error); dev given one by `secret_key_base:` does not.
+none = Hash[String, String].new
+Bezel::Config.load("shop", environ: none, env: :dev)
+Bezel::Config.load("shop", environ: none, env: :dev, secret_key_base: "k" * 64)
+puts "loaded"

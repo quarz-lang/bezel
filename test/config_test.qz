@@ -229,6 +229,101 @@ class ConfigTest < Test::Case
     assert_equal("postgres://localhost/shop", load({"DATABASE_URL" => "postgres://localhost/shop"}).database_url)
   end
 
+  # bezel#133: the environment and the secret as values. `none` reads
+  # no variable.
+  def none -> Hash[String, String] = Hash[String, String].new
+
+  def test_env_keyword_over_the_variable
+    # Keyword alone, variable alone, both (the keyword wins), neither (prod).
+    assert_equal(:test, Bezel::Config.load("shop", environ: none, env: :test).env)
+    assert_equal(:test, Bezel::Config.load("shop", environ: {"BEZEL_ENV" => "test"}).env)
+    assert_equal(:test, Bezel::Config.load("shop", environ: {"BEZEL_ENV" => "dev"}, env: :test, quiet: true).env)
+    e = assert_raise(Bezel::ConfigError) { Bezel::Config.load("shop", environ: none) }
+    assert_match(/SECRET_KEY_BASE is required in prod/, e.message)
+    # The keyword selects the settings, as the variable does.
+    s = {test: Bezel::Settings.new(port: 5100), dev: Bezel::Settings.new(port: 5200)}
+    assert_equal(5100, Bezel::Config.load("shop", s, environ: {"BEZEL_ENV" => "dev"}, env: :test).port)
+    bad = assert_raise(Bezel::ConfigError) { Bezel::Config.load("shop", environ: none, env: :staging) }
+    assert_equal("env: must be :dev, :test or :prod, not :staging", bad.message)
+    # (An invalid variable is still refused when no keyword is given.)
+    assert_raise(Bezel::ConfigError) { Bezel::Config.load("shop", environ: {"BEZEL_ENV" => "staging"}) }
+  end
+
+  def test_secret_keyword_over_the_variable
+    k = "k" * 64
+    v = "v" * 64
+    ks = Bytes::Secret.of(k.to_bytes)
+    # prod: keyword alone, variable alone, both (the keyword), neither (refused).
+    assert_equal(ks, Bezel::Config.load("shop", environ: none, env: :prod, secret_key_base: k).secret_key_base)
+    assert_equal(Bytes::Secret.of(v.to_bytes), Bezel::Config.load("shop", environ: {"SECRET_KEY_BASE" => v}, env: :prod).secret_key_base)
+    assert_equal(ks, Bezel::Config.load("shop", environ: {"SECRET_KEY_BASE" => v}, env: :prod, secret_key_base: k).secret_key_base)
+    assert_raise(Bezel::ConfigError) { Bezel::Config.load("shop", environ: none, env: :prod) }
+    # dev: given, the keyword's; neither, the generated one. test: neither,
+    # the process's random one.
+    assert_equal(ks, Bezel::Config.load("shop", environ: none, env: :dev, secret_key_base: k).secret_key_base)
+    assert_equal(Bezel::Config.dev_secret(:dev), Bezel::Config.load("shop", environ: none, env: :dev, quiet: true).secret_key_base)
+    assert_equal(ks, Bezel::Config.load("shop", environ: none, env: :test, secret_key_base: k).secret_key_base)
+    assert_equal(Bezel::Config.dev_secret(:test), Bezel::Config.load("shop", environ: none, env: :test).secret_key_base)
+    # A String and a Bytes::Secret give the same configuration.
+    a = Bezel::Config.load("shop", environ: none, env: :prod, secret_key_base: k)
+    b = Bezel::Config.load("shop", environ: none, env: :prod, secret_key_base: ks)
+    assert_equal(a.secret_key_base, b.secret_key_base)
+    assert_equal(a.inspect, b.inspect)
+    # Refused as the variable is, naming the keyword.
+    short = assert_raise(Bezel::ConfigError) { Bezel::Config.load("shop", environ: none, env: :prod, secret_key_base: "x" * 63) }
+    assert_equal("secret_key_base: must be at least 64 bytes (it has 63)", short.message)
+    placeholder = assert_raise(Bezel::ConfigError) do
+      Bezel::Config.load("shop", environ: none, env: :prod, secret_key_base: Bytes::Secret.of(Bezel::Config::TASK_SECRET.to_bytes))
+    end
+    assert_match(/\Asecret_key_base: is the placeholder of a task's configuration/, placeholder.message)
+    # Still hidden.
+    assert_false(a.inspect.include?("kkkk"))
+    assert_false(a.to_h.inspect.include?("kkkk"))
+    assert_raise(JSON::GeneratorError) { JSON.generate(a) }
+  end
+
+  # The announcement of dev's generated secret: only when none is given.
+  def test_dev_secret_announced_only_without_one
+    out = Process.sh("cd test/fixtures/config_dev_announce && exec \"${QUARZ:-quarz}\" run")
+    assert_true(out.success?, out.stdout + out.stderr)
+    assert_equal("loaded\n", out.stdout)
+    assert_equal(1, out.stderr.scan(/SECRET_KEY_BASE is not set/).size, out.stderr)
+  end
+
+  def test_for_task_with_the_keywords
+    # prod without a secret: the placeholder.
+    t = Bezel::Config.for_task("shop", environ: none, env: :prod)
+    assert_equal(:prod, t.env)
+    assert_true(t.task?)
+    # One given is kept; one too short is the placeholder, as the variable's.
+    k = "k" * 64
+    kept = Bezel::Config.for_task("shop", environ: none, env: :prod, secret_key_base: k)
+    assert_equal(Bytes::Secret.of(k.to_bytes), kept.secret_key_base)
+    assert_false(kept.task?)
+    assert_true(Bezel::Config.for_task("shop", environ: none, env: :prod, secret_key_base: "short").task?)
+    # The keyword over the variable, both ways.
+    assert_false(Bezel::Config.for_task("shop", environ: {"BEZEL_ENV" => "prod"}, secret_key_base: k).task?)
+    assert_equal(:dev, Bezel::Config.for_task("shop", environ: {"BEZEL_ENV" => "prod"}, env: :dev).env)
+  end
+
+  def test_tls_paths_in_settings
+    both = Bezel::Settings.new(tls_cert: "/nonexistent/s-cert.pem", tls_key: "/nonexistent/s-key.pem")
+    # Read and checked as the variables are.
+    e = assert_raise(Bezel::ConfigError) { load({}, {dev: both}) }
+    assert_equal("TLS file \"/nonexistent/s-cert.pem\" cannot be read", e.message)
+    # Together or neither.
+    one = assert_raise(Bezel::ConfigError) { load({}, {dev: Bezel::Settings.new(tls_cert: "/nonexistent/s-cert.pem")}) }
+    assert_equal("Settings' tls_cert and tls_key go together: tls_key is missing", one.message)
+    assert_nil(load({}, {dev: Bezel::Settings.new}).tls_cert)
+    # The variables, as a pair, over the settings'.
+    v = assert_raise(Bezel::ConfigError) { load({"TLS_CERT" => "/nonexistent/v-cert.pem", "TLS_KEY" => "/nonexistent/v-key.pem"}, {dev: both}) }
+    assert_equal("TLS file \"/nonexistent/v-cert.pem\" cannot be read", v.message)
+    # A variable alone is refused, not paired with a setting.
+    half = assert_raise(Bezel::ConfigError) { load({"TLS_CERT" => "/nonexistent/v-cert.pem"}, {dev: both}) }
+    assert_match(/TLS_CERT and TLS_KEY go together/, half.message)
+    assert_match(/tls_cert: "\/nonexistent\/s-cert.pem"/, both.inspect)
+  end
+
   # A stray libpq variable in the process's environment does not reach a
   # load given its own `environ:` (a child with PGPORT=x).
   def test_the_process_environment_does_not_reach_load

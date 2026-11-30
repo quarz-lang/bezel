@@ -8,3 +8,5 @@
 /test/fixtures/*/Cog.lock
 # The development secret the tests make (Config::DEV_SECRET_PATH).
 /tmp/
+# The development secret a fixture makes, in its own directory.
+/test/fixtures/*/tmp/

@@ -27,14 +27,19 @@ data Settings(
   # Whether the server takes trace context from its callers
   # ([HTTP::Server]'s `trust_trace_context:`); false for a listener
   # facing callers it does not trust.
-  trust_trace_context: Bool? = nil
+  trust_trace_context: Bool? = nil,
+  # The path of the certificate chain (PEM), for HTTPS; with [tls_key].
+  tls_cert: String? = nil,
+  # The path of the certificate's key (PEM); with [tls_cert].
+  tls_key: String? = nil
 )
   # The settings without the database's URL.
   override def inspect -> String
     "#<Bezel::Settings host: #{host.inspect}, port: #{port.inspect}, " +
       "database_url: #{database_url ? "(set)" : "nil"}, trusted_proxies: #{trusted_proxies.inspect}, " +
       "log_level: #{log_level.inspect}, pool_size: #{pool_size.inspect}, password_params: #{password_params.inspect}, " +
-      "filter_parameters: #{filter_parameters.inspect}, trust_trace_context: #{trust_trace_context.inspect}>"
+      "filter_parameters: #{filter_parameters.inspect}, trust_trace_context: #{trust_trace_context.inspect}, " +
+      "tls_cert: #{tls_cert.inspect}, tls_key: #{tls_key.inspect}>"
   end
 
   # As [inspect].
@@ -46,13 +51,13 @@ end
 #
 # | Variable | Setting | Default |
 # |---|---|---|
-# | BEZEL_ENV | [env]: `dev`, `test` or `prod` | `prod`: set `BEZEL_ENV=dev` when developing ([Bezel::App.test] sets `test`) |
+# | BEZEL_ENV | [env]: `dev`, `test` or `prod` (or [.load]'s `env:`, which wins) | `prod`: set `BEZEL_ENV=dev` when developing ([Bezel::App.test] sets `test`) |
 # | HOST, PORT | where the server listens | `127.0.0.1` in `dev` and `test`, `0.0.0.0` in `prod`; `4000` |
 # | DATABASE_URL | the database, a [PG::Pool] behind [Rotor::Repo] | none |
 # | POOL_SIZE | the pool's connections | 10 |
-# | SECRET_KEY_BASE | the key sessions and tokens derive theirs from, 64 bytes or more | required in `prod`; in `dev`, a random one kept in `tmp/dev_secret` (made on first use, announced); in `test`, a random one per process |
+# | SECRET_KEY_BASE | the key sessions and tokens derive theirs from, 64 bytes or more (or [.load]'s `secret_key_base:`, which wins) | required in `prod`; in `dev`, a random one kept in `tmp/dev_secret` (made on first use, announced); in `test`, a random one per process |
 # | TRUSTED_PROXIES | proxies, separated by commas | none |
-# | TLS_CERT, TLS_KEY | paths of the certificate chain and its key (PEM): HTTPS | none (behind a proxy) |
+# | TLS_CERT, TLS_KEY | paths of the certificate chain and its key (PEM): HTTPS; as a pair, over [Settings]' `tls_cert:` and `tls_key:` | none (behind a proxy) |
 # | LOG_LEVEL | `debug`, `info`, `warn` or `error` | `info` |
 # | BEZEL_TRUST_TRACE_CONTEXT | [trust_trace_context]: `true` or `false` (any case), whether the server takes trace context (`traceparent`) from its callers | `true` |
 # | (none) | [password_params]: the cost of [Bezel::Password]'s hashes | `Crypto::Argon2::Params::DEFAULT` |
@@ -125,14 +130,25 @@ data Config(
   #
   # A SECRET_KEY_BASE equal to `TASK_SECRET`, the placeholder of a task's
   # configuration, is refused: it is public. (`task:` is `for_task`'s.)
+  #
+  # `env` and `secret_key_base` give the environment and the secret as
+  # values (bezel#133), over BEZEL_ENV and SECRET_KEY_BASE, and are
+  # checked as they are (`env` one of `:dev`, `:test`, `:prod`; the
+  # secret 64 bytes or more, not the placeholder). A `String` secret is
+  # taken as its bytes, a [Bytes::Secret] as it is. A program with its
+  # own configuration gives these and [Settings] with `environ: {}`, and
+  # names no variable:
+  #
+  # ```
+  # c = Bezel::Config.load("shop", {prod: Bezel::Settings.new(port: 8080)},
+  #                        env: :prod, secret_key_base: "k" * 64, environ: {})
+  # c.port    # => 8080
+  # ```
   def self.load(app: String, settings: Hash[Symbol, Settings] = {},
-                environ: Hash[String, String] = ENV, quiet: Bool = false, task: Bool = false) -> Config
+                environ: Hash[String, String] = ENV, quiet: Bool = false, task: Bool = false,
+                env: Symbol? = nil, secret_key_base: (Bytes::Secret | String)? = nil) -> Config
     raise ConfigError.new("the application's name is empty") if app.empty?
-    env_name = Config.var(environ, "BEZEL_ENV") || "prod"
-    env = env_name.to_sym
-    unless ENVS.include?(env)
-      raise ConfigError.new("BEZEL_ENV must be dev, test or prod, not #{env_name.inspect}")
-    end
+    env = Config.env_of(env, environ)
     s = settings[env]? || Settings.new
     # Loopback outside `prod` (bezel#99): a development server on every
     # interface shows its error pages, and its sessions, to the network.
@@ -171,6 +187,15 @@ data Config(
     if cert.nil? != key.nil?
       raise ConfigError.new("TLS_CERT and TLS_KEY go together: #{cert ? "TLS_KEY" : "TLS_CERT"} is missing")
     end
+    # (The variables as a pair over the settings' pair: never a path of
+    # each.)
+    if cert.nil? && key.nil?
+      cert = s.tls_cert
+      key = s.tls_key
+      if cert.nil? != key.nil?
+        raise ConfigError.new("Settings' tls_cert and tls_key go together: #{cert ? "tls_key" : "tls_cert"} is missing")
+      end
+    end
     if cert && key
       [cert, key].each do |path|
         raise ConfigError.new("TLS file #{path.inspect} cannot be read") unless File.file?(path) && File.readable?(path)
@@ -194,15 +219,15 @@ data Config(
       else raise ConfigError.new("BEZEL_TRUST_TRACE_CONTEXT must be true or false, not #{trust_text.inspect}")
       end
     end
-    given = Config.var(environ, "SECRET_KEY_BASE")
+    given = Config.given_secret(secret_key_base, environ)
+    what = secret_key_base.nil? ? "SECRET_KEY_BASE" : "secret_key_base:"
     secret: Bytes::Secret? = nil
     if given
-      raise ConfigError.new("SECRET_KEY_BASE must be at least 64 bytes (it has #{given.bytesize})") if given.bytesize < 64
-      if given == TASK_SECRET && !task
-        raise ConfigError.new("SECRET_KEY_BASE is the placeholder of a task's configuration (Config::TASK_SECRET), which is public: set a secret of your own (`openssl rand -hex 32` gives one)")
+      raise ConfigError.new("#{what} must be at least 64 bytes (it has #{given.size})") if given.size < 64
+      if Crypto.secure_compare(given, TASK_SECRET) && !task
+        raise ConfigError.new("#{what} is the placeholder of a task's configuration (Config::TASK_SECRET), which is public: set a secret of your own (`openssl rand -hex 32` gives one)")
       end
-      # (A secret by type: ENV keeps the String it came as.)
-      secret = Bytes::Secret.of(given.to_bytes)
+      secret = given
     elsif env == :prod
       raise ConfigError.new("SECRET_KEY_BASE is required in prod (64 bytes or more; `openssl rand -hex 32` gives one); BEZEL_ENV is prod unless set to dev or test")
     else
@@ -229,11 +254,45 @@ data Config(
   # c.env                   # => :prod
   # c.task?                 # => true
   # ```
-  def self.for_task(app: String, settings: Hash[Symbol, Settings] = {}, environ: Hash[String, String] = ENV) -> Config
-    prod = (Config.var(environ, "BEZEL_ENV") || "prod") == "prod"
-    given = Config.var(environ, "SECRET_KEY_BASE")
-    env = !prod || (given && given.bytesize >= 64) ? environ : environ.put("SECRET_KEY_BASE", TASK_SECRET)
-    Config.load(app, settings, environ: env, quiet: true, task: true)
+  #
+  # `env` and `secret_key_base` are [.load]'s, the keyword over the
+  # variable: in `prod` without a secret of 64 bytes or more from either,
+  # the placeholder.
+  def self.for_task(app: String, settings: Hash[Symbol, Settings] = {}, environ: Hash[String, String] = ENV,
+                    env: Symbol? = nil, secret_key_base: (Bytes::Secret | String)? = nil) -> Config
+    e = Config.env_of(env, environ)
+    given = Config.given_secret(secret_key_base, environ)
+    secret = e != :prod || (given && given.size >= 64) ? secret_key_base : TASK_SECRET
+    Config.load(app, settings, environ: environ, quiet: true, task: true, env: e, secret_key_base: secret)
+  end
+
+  # :nodoc:
+  # The environment: `env` when given (one of [ENVS]), else BEZEL_ENV,
+  # else `:prod`.
+  def self.env_of(env: Symbol?, environ: Hash[String, String]) -> Symbol
+    if e = env
+      raise ConfigError.new("env: must be :dev, :test or :prod, not #{e.inspect}") unless ENVS.include?(e)
+      return e
+    end
+    env_name = Config.var(environ, "BEZEL_ENV") || "prod"
+    unless ENVS.include?(env_name.to_sym)
+      raise ConfigError.new("BEZEL_ENV must be dev, test or prod, not #{env_name.inspect}")
+    end
+    env_name.to_sym
+  end
+
+  # :nodoc:
+  # The secret given: the keyword's (a String's bytes, or the secret
+  # itself), else SECRET_KEY_BASE's; nil for none.
+  def self.given_secret(secret_key_base: (Bytes::Secret | String)?, environ: Hash[String, String]) -> Bytes::Secret?
+    case secret_key_base
+    when Bytes::Secret then secret_key_base
+    when String then Bytes::Secret.of(secret_key_base.to_bytes)
+    else
+      # (A secret by type: ENV keeps the String it came as.)
+      v = Config.var(environ, "SECRET_KEY_BASE")
+      v ? Bytes::Secret.of(v.to_bytes) : nil
+    end
   end
 
   # The placeholder secret of a task's configuration in `prod` without
