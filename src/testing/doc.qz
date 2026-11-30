@@ -69,7 +69,7 @@ class Testing::Node
   def children -> Array[Testing::Node] = @children
 
   # :nodoc:
-  def add(child: Testing::Node) -> Void
+  def add(child: Testing::Node)
     @children = @children.push(child)
   end
 
@@ -98,7 +98,7 @@ class Testing::Node
             "dt", "dd", "dl", "option", "label", "fieldset", "legend", "figure", "figcaption", "hr", "button"]
 
   # :nodoc:
-  def write_text(b: String::Builder, top: Bool) -> Void
+  def write_text(b: String::Builder, top: Bool)
     t = @text
     if t
       b << t
@@ -123,7 +123,7 @@ class Testing::Node
   # :nodoc:
   # Walks the elements under this one, `ancestors` the path to it
   # (outermost first), adding those a selector matches to `out`.
-  def collect(groups: Array[Testing::Selector], ancestors: Array::Builder[Testing::Node], out: Array::Builder[Testing::Node]) -> Void
+  def collect(groups: Array[Testing::Selector], ancestors: Array::Builder[Testing::Node], out: Array::Builder[Testing::Node])
     @children.each do |c|
       next if c.text?
       out << c if groups.any? { |g| g.matches?(c, ancestors) }

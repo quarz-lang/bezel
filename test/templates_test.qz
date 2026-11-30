@@ -16,7 +16,7 @@ class TemplatesTest < Test::Case
 
   # The rendered page is `<name>.html`; with BEZEL_UPDATE_CORPUS=1, writes
   # it instead (check the new one by hand).
-  def check_page(name: String, page: Bezel::Html) -> Void
+  def check_page(name: String, page: Bezel::Html)
     path = File.join(dir, "#{name}.html")
     if ENV["BEZEL_UPDATE_CORPUS"]? == "1"
       File.write(path, page.to_s)

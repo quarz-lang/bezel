@@ -21,7 +21,7 @@ class EndpointTestApp < Bezel::Endpoint
      end]
   end
 
-  override def self.on_error(error: Exception, conn: Bezel::Conn) -> Void
+  override def self.on_error(error: Exception, conn: Bezel::Conn)
     EndpointTestApp::ERRORS.update { |es| es.push("#{error.class.name} #{conn.path}") }
   end
 

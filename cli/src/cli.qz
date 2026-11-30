@@ -143,7 +143,7 @@ module Cli
 
   # Sets, once for the process, the traps of `in_app`: TERM passed on to
   # its child, INT left to it (bezel waits for it to end).
-  def self.trap_once -> Void
+  def self.trap_once
     first = false
     TRAPPED.update do |was|
       first = !was
@@ -187,7 +187,7 @@ module Cli
   end
 
   # Writes `content` to `path` under `root`, which must not exist yet.
-  def self.create(root: String, path: String, content: String, out: IO) -> Void
+  def self.create(root: String, path: String, content: String, out: IO)
     full = File.join(root, path)
     raise Cli::Error.new("#{path} exists already") if File.exist?(full)
     Dir.mkdir_p(File.dirname(full))
@@ -197,7 +197,7 @@ module Cli
 
   # Writes `content` to `path` under `root` when it differs from what is
   # there.
-  def self.update(root: String, path: String, content: String, out: IO) -> Void
+  def self.update(root: String, path: String, content: String, out: IO)
     full = File.join(root, path)
     return if File.exist?(full) && File.read(full) == content
     verb = File.exist?(full) ? "update" : "create"

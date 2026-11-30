@@ -87,7 +87,7 @@ module Tasks
   def self.config(app: String, settings: Hash[Symbol, Settings]) -> Config = Config.for_task(app, settings, environ: Process.env)
 
   # Refuses arguments to a command that takes none.
-  def self.no_options(cmd: String, rest: Array[String]) -> Void
+  def self.no_options(cmd: String, rest: Array[String])
     raise UsageError.new("#{cmd} takes no arguments, not #{rest.join(" ")}") unless rest.empty?
   end
 

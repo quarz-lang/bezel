@@ -29,7 +29,7 @@ class HtCard
   include Bezel::Component
   @title: String
   def initialize(@title: String); end
-  def render(h: Bezel::HtmlBuilder, content: Bezel::Html) -> Void
+  def render(h: Bezel::HtmlBuilder, content: Bezel::Html)
     h.section(class_name: "card") do
       h.h2(@title)
       h.append(content)

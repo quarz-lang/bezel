@@ -104,14 +104,13 @@ class HtmlBuilder
   def to_html -> Html = Html.new(@out.to_s)
 
   # Writes [text], escaped.
-  def text(text: String) -> Void
+  def text(text: String)
     @out << Html.escape(text)
-    nil
   end
 
   # Writes `value` as a template's `{expr}` does: [Html] as it is, nil
   # as nothing, anything else as its [to_s], escaped.
-  def put(value: Object?) -> Void
+  def put(value: Object?)
     case value
     when Html then append(value)
     when nil then nil
@@ -120,16 +119,14 @@ class HtmlBuilder
   end
 
   # Writes [html] as it is: [Html] is safe already.
-  def append(html: Html) -> Void
+  def append(html: Html)
     @out << html.source
-    nil
   end
 
   # Writes [source] without escaping it: the caller vouches that it is
   # safe. Never pass it what a request sent.
-  def raw(source: String) -> Void
+  def raw(source: String)
     @out << source
-    nil
   end
 
   # Writes `<!DOCTYPE html>`.
@@ -140,7 +137,7 @@ class HtmlBuilder
   def component(c: Component) -> Void = c.render(self, Html.empty)
 
   # :ditto:
-  def component(c: Component, &block: () -> Void) -> Void
+  def component(c: Component, &block: () -> Void)
     c.render(self, capture(&block))
   end
 
@@ -187,7 +184,7 @@ class HtmlBuilder
 
   # Writes the hidden CSRF field (`_csrf_token`) when the builder has a
   # token.
-  def csrf_input -> Void
+  def csrf_input
     t = @csrf_token
     hidden_input("_csrf_token", t) if t
   end
@@ -232,20 +229,18 @@ class HtmlBuilder
 
   # :nodoc:
   # Writes `<tag attrs>`.
-  def open_tag(tag: String, attrs: AttrList) -> Void
+  def open_tag(tag: String, attrs: AttrList)
     @out << "<" << tag << attrs.source << ">"
-    nil
   end
 
   # :nodoc:
   # Writes `</tag>`.
-  def close_tag(tag: String) -> Void
+  def close_tag(tag: String)
     @out << "</" << tag << ">"
-    nil
   end
 
   # :nodoc:
-  def tag_text(tag: String, attrs: AttrList, content: String) -> Void
+  def tag_text(tag: String, attrs: AttrList, content: String)
     open_tag(tag, attrs)
     # (The parser drops a newline right after `<textarea>` or `<pre>`: one
     # more keeps the content's own.)
@@ -267,7 +262,7 @@ class HtmlBuilder
   def self.starts_with_newline?(s: String) -> Bool = s.start_with?("\n") || s.start_with?("\r")
 
   # :nodoc:
-  def tag_block(tag: String, attrs: AttrList, block: (() -> Void)?) -> Void
+  def tag_block(tag: String, attrs: AttrList, block: (() -> Void)?)
     b = block
     if b && (HtmlBuilder.newline_sensitive?(tag) || TEXT_CONTAINERS.include?(tag))
       inner = capture(&b)
@@ -293,7 +288,7 @@ class HtmlBuilder
   # must not hold `<!--` or `<script`, after which its end tag no longer
   # ends it (the tokenizer's escaped states), or the rest of the page
   # would change meaning. JSON for a script escapes `<` as `\u003c`.
-  def tag_raw_text(tag: String, attrs: AttrList, content: String) -> Void
+  def tag_raw_text(tag: String, attrs: AttrList, content: String)
     low = content.downcase
     # (`<style>` is raw text without escaped states: only its end tag.)
     bads = tag == "script" ? ["</script", "<!--", "<script"] : ["</#{tag}"]
@@ -389,7 +384,7 @@ class AttrList
   # :nodoc:
   # Refuses an attribute given twice (`id:` and `attrs: {"id" => ...}`):
   # browsers keep the first, which may not be the one meant.
-  def seen(name: String) -> Void
+  def seen(name: String)
     key = name.downcase
     raise ArgumentError.new("attribute #{name} is given twice") if @names.include?(key)
     @names = @names.push(key)

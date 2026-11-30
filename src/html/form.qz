@@ -60,7 +60,7 @@ class FormBuilder
 
   # Writes `<label for="...">text</label>` (the field's name, humanized,
   # without `text`).
-  def label(field: Symbol, text: String? = nil, *, class_name: (String | Array[String?])? = nil) -> Void
+  def label(field: Symbol, text: String? = nil, *, class_name: (String | Array[String?])? = nil)
     @h.label(text || FormBuilder.humanize(field), for: id(field), class_name: class_name)
   end
 
@@ -89,7 +89,7 @@ class FormBuilder
   end
 
   # Writes an `<input type="hidden">` for `field`.
-  def hidden(field: Symbol) -> Void
+  def hidden(field: Symbol)
     @h.input(type: "hidden", name: name(field), value: value(field), id: id(field))
   end
 
@@ -104,7 +104,7 @@ class FormBuilder
   # Writes a checkbox for `field`: a hidden `false` first, so that an
   # unchecked box still sends the field, then the box (value `true`),
   # checked when the value is true (`true`, `1`, `on`).
-  def checkbox(field: Symbol, *, class_name: (String | Array[String?])? = nil) -> Void
+  def checkbox(field: Symbol, *, class_name: (String | Array[String?])? = nil)
     v = value(field)
     on = !v.nil? && ["true", "1", "on"].include?(v.downcase)
     @h.input(type: "hidden", name: name(field), value: "false")
@@ -130,13 +130,13 @@ class FormBuilder
 
   # Writes the errors on `field` (`<span class="error">`, one per error,
   # joined by `, `), or nothing without one.
-  def errors(field: Symbol) -> Void
+  def errors(field: Symbol)
     es = errors_on(field)
     @h.span(es.join(", "), class_name: "error", id: "#{id(field)}_error") unless es.empty?
   end
 
   # Writes the submit button.
-  def submit(text: String = "Save", *, class_name: (String | Array[String?])? = nil) -> Void
+  def submit(text: String = "Save", *, class_name: (String | Array[String?])? = nil)
     @h.button(text, type: "submit", class_name: class_name)
   end
 

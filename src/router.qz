@@ -79,7 +79,7 @@ abstract class Router
   # Declares the routes: the block runs where the router is compiled, on
   # a [RouteBuilder] (`scope`, `get`/`post`/`put`/`patch`/`delete`,
   # `resources`).
-  static def self.routes(&block: RouteBuilder.() -> Void) -> Void
+  static def self.routes(&block: RouteBuilder.() -> Void)
     b = RouteBuilder.new
     b.instance_exec(&block)
     table = b.routes
@@ -103,7 +103,7 @@ abstract class Router
   # `__bezel_pipelines_<i>` that make pipeline i's plugs with its class
   # method (`class_method_ref`: a compile error when there is none) and
   # add the rest's.
-  static def self.generate_pipelines[T <: Router](cls: Meta::ClassDef[T], names: Array[Symbol]) -> Void
+  static def self.generate_pipelines[T <: Router](cls: Meta::ClassDef[T], names: Array[Symbol])
     n = names.size
     cls.def_class_method("__bezel_pipelines_#{n}".to_sym, visibility: :private) do -> Hash[Symbol, Array[Plug]]
       Hash[Symbol, Array[Plug]].new
@@ -130,7 +130,7 @@ abstract class Router
 
   # :nodoc:
   # A `<name>_path` class method for each named route.
-  static def self.generate_helpers[T <: Router](cls: Meta::ClassDef[T], table: Array[Route]) -> Void
+  static def self.generate_helpers[T <: Router](cls: Meta::ClassDef[T], table: Array[Route])
     seen: Array[String] = []
     table.each do |r|
       n = r.name
@@ -225,9 +225,8 @@ abstract class Router
   # :nodoc:
   # The route's events (src/trace.qz): its pattern, never the path, and
   # its controller and action.
-  def self.report(route: Route) -> Void
+  def self.report(route: Route)
     Trace.event("http.server.route", HTTP::RouteEvent.new(route.pattern))
     Trace.event("bezel.action", ActionEvent.new(route.controller.name, route.action.to_s))
-    nil
   end
 end

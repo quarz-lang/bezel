@@ -20,7 +20,7 @@ end
 class TkCreateItems < Rotor::Migration
   version 20261108000001
 
-  def change -> Void
+  def change
     create_table :tk_items do |t|
       t.column :name, String
     end
@@ -30,7 +30,7 @@ end
 class TkAddSize < Rotor::Migration
   version 20261108000002
 
-  def change -> Void
+  def change
     add_column :tk_items, :size, Int, default: 0
   end
 end
@@ -61,7 +61,7 @@ class TasksTest < Test::Case
   end
 
   # Drops what the migrations made at `url`.
-  def drop(url: String) -> Void
+  def drop(url: String)
     c = PG.connect(url)
     begin
       c.exec("DROP TABLE IF EXISTS tk_items, schema_migrations, other_versions")

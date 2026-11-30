@@ -413,7 +413,7 @@ class Templates::Parser
   def self.lower(c: Int) -> Int = c >= 65 && c <= 90 ? c + 32 : c
 
   # Moves past `n` bytes, counting lines.
-  def advance(n: Int = 1) -> Void
+  def advance(n: Int = 1)
     k = 0
     size = @cs.size
     while k < n
@@ -512,7 +512,7 @@ class Templates::Parser
   end
 
   # `{...}` in a text: an expression, `raw(...)` or `{args ...}`.
-  def brace(out: Array::Builder[Templates::Node]) -> Void
+  def brace(out: Array::Builder[Templates::Node])
     line = @line
     code = braced
     if code.match?(/\Aargs\s+(\*\*?|&)?\s*[A-Za-z_][A-Za-z0-9_]*\s*:/)
@@ -576,7 +576,7 @@ class Templates::Parser
   end
 
   # Fails at `line` for what `matching` found (a negative result).
-  def code_problem(line: Int, found: Int) -> Void
+  def code_problem(line: Int, found: Int)
     fail(line, "a # comment cannot be in {...}") if found == -2
     if found == -3
       fail(line, "a / or % in {...} is an operator with a space on each side after a value (`a / b`), or starts a literal after (, [, a comma, the opening brace or a spaced = == =~ !~ => && || or keyword argument's colon (`f(/x/)`, `s =~ /x/`), on one line; no \\ outside literals or as a % delimiter")
@@ -589,7 +589,7 @@ class Templates::Parser
 
   # Fails at `line` unless `code` is whole where it is written: in
   # parentheses (the generated code's place for it).
-  def check_code(line: Int, code: String, head: Bool = false) -> Void
+  def check_code(line: Int, code: String, head: Bool = false)
     cs = "(#{code})".bytes
     found = Templates::Parser.matching(cs, 0, nil, head ? Array::Builder[Int].new : nil)
     code_problem(line, found)
@@ -1179,7 +1179,7 @@ class Templates::Parser
   end
 
   # Moves past the spaces (`\s`, Unicode's) at the position.
-  def skip_space -> Void
+  def skip_space
     advance(char_at(@i).bytesize) while !eof? && space_at?(@i)
   end
 
@@ -1285,7 +1285,7 @@ class Templates::Parser
   end
 
   # Moves past `</tag ... >`.
-  def end_tag(tag: String) -> Void
+  def end_tag(tag: String)
     line = @line
     close = find(">", 0)
     fail(line, "</#{tag} is not closed (>)") if close < 0
@@ -1308,9 +1308,8 @@ class Templates::Generator
     raise Templates::Error.new(@path, line, problem)
   end
 
-  def emit(depth: Int, code: String) -> Void
+  def emit(depth: Int, code: String)
     @out << "  " * depth << code << "\n"
-    nil
   end
 
   # The comment naming the template line of a statement with code.
@@ -1323,7 +1322,7 @@ class Templates::Generator
   # The elements whose whitespace is kept as it is.
   PRE = ["pre", "textarea", "listing"]
 
-  def nodes(nodes: Array[Templates::Node], depth: Int, pre: Bool) -> Void
+  def nodes(nodes: Array[Templates::Node], depth: Int, pre: Bool)
     nodes.each_with_index do |n, i|
       # (`h.doctype` ends its line: the template's line break after it is
       # left out.)
@@ -1349,7 +1348,7 @@ class Templates::Generator
     simple ? code : "(#{code})"
   end
 
-  def node(n: Templates::Node, depth: Int, pre: Bool) -> Void
+  def node(n: Templates::Node, depth: Int, pre: Bool)
     case n.kind
     when :text
       t = text_of(n, pre)
@@ -1404,7 +1403,7 @@ class Templates::Generator
     nodes.reject { |n| n.kind == :text && Templates::Generator.compact(n.name, pre).empty? }
   end
 
-  def element(n: Templates::Node, depth: Int, pre: Bool) -> Void
+  def element(n: Templates::Node, depth: Int, pre: Bool)
     tag = n.name
     args = attr_args(n)
     has_code = n.attrs.any?(&:code)
@@ -1512,7 +1511,7 @@ class Templates::Generator
     end
   end
 
-  def component(n: Templates::Node, depth: Int, pre: Bool) -> Void
+  def component(n: Templates::Node, depth: Int, pre: Bool)
     args = Array::Builder[String].new
     seen: Set[String] = Set.new
     n.attrs.each do |a|

@@ -65,7 +65,7 @@ module Cli::Jobs
   end
 
   # Writes src/jobs.qz when it changed.
-  def self.write(app: Cli::App, out: IO) -> Void
+  def self.write(app: Cli::App, out: IO)
     Cli.update(app.root, "src/jobs.qz", Cli::Jobs.list(app), out)
   end
 end
