@@ -66,25 +66,25 @@ class FormBuilder
 
   # Writes an `<input type="text">` for `field`.
   def text_field(field: Symbol, *, placeholder: String? = nil, required: Bool = false,
-                 class_name: (String | Array[String?])? = nil, attrs: Hash[String, String] = {}) -> Void
+                 class_name: (String | Array[String?])? = nil, attrs: Hash[String, String] = {})
     input_of("text", field, value(field), placeholder, required, class_name, attrs)
   end
 
   # Writes an `<input type="email">` for `field`.
   def email_field(field: Symbol, *, placeholder: String? = nil, required: Bool = false,
-                  class_name: (String | Array[String?])? = nil, attrs: Hash[String, String] = {}) -> Void
+                  class_name: (String | Array[String?])? = nil, attrs: Hash[String, String] = {})
     input_of("email", field, value(field), placeholder, required, class_name, attrs)
   end
 
   # Writes an `<input type="number">` for `field`.
   def number_field(field: Symbol, *, placeholder: String? = nil, required: Bool = false,
-                   class_name: (String | Array[String?])? = nil, attrs: Hash[String, String] = {}) -> Void
+                   class_name: (String | Array[String?])? = nil, attrs: Hash[String, String] = {})
     input_of("number", field, value(field), placeholder, required, class_name, attrs)
   end
 
   # Writes an `<input type="password">` for `field`, never with a value.
   def password_field(field: Symbol, *, placeholder: String? = nil, required: Bool = false,
-                     class_name: (String | Array[String?])? = nil, attrs: Hash[String, String] = {}) -> Void
+                     class_name: (String | Array[String?])? = nil, attrs: Hash[String, String] = {})
     input_of("password", field, nil, placeholder, required, class_name, attrs)
   end
 
@@ -95,7 +95,7 @@ class FormBuilder
 
   # Writes a `<textarea>` for `field`, its value the content.
   def textarea(field: Symbol, *, rows: Int? = nil, placeholder: String? = nil, required: Bool = false,
-               class_name: (String | Array[String?])? = nil) -> Void
+               class_name: (String | Array[String?])? = nil)
     @h.textarea(value(field) || "", name: name(field), id: id(field), rows: rows, placeholder: placeholder,
                 required: required, class_name: FormBuilder.with_invalid(class_name, !errors_on(field).empty?),
                 aria: invalid_aria(field))
@@ -116,7 +116,7 @@ class FormBuilder
   # the one of the field's value selected; `prompt` adds a first option
   # with an empty value.
   def select(field: Symbol, options: Array[[String, String]], *, prompt: String? = nil,
-             class_name: (String | Array[String?])? = nil) -> Void
+             class_name: (String | Array[String?])? = nil)
     current = value(field)
     @h.select(name: name(field), id: id(field), class_name: FormBuilder.with_invalid(class_name, !errors_on(field).empty?),
               aria: invalid_aria(field)) do
@@ -142,7 +142,7 @@ class FormBuilder
 
   # :nodoc:
   def input_of(type: String, field: Symbol, v: String?, placeholder: String?, required: Bool,
-               class_name: (String | Array[String?])?, attrs: Hash[String, String]) -> Void
+               class_name: (String | Array[String?])?, attrs: Hash[String, String])
     @h.input(type: type, name: name(field), value: v, id: id(field), placeholder: placeholder,
              required: required, class_name: FormBuilder.with_invalid(class_name, !errors_on(field).empty?),
              aria: invalid_aria(field), attrs: attrs)

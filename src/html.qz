@@ -164,7 +164,7 @@ class HtmlBuilder
   # and the CSRF token: a link cannot send another method, and a GET
   # must not change anything.
   def link(text: String, *, to: String, method: Symbol = :get, class_name: (String | Array[String?])? = nil,
-           confirm: String? = nil) -> Void
+           confirm: String? = nil)
     if method == :get
       a(text, href: to, class_name: class_name, data: confirm ? {"confirm" => confirm} : Hash[String, String].new)
     else
@@ -199,7 +199,7 @@ class HtmlBuilder
   # validates without saving sets it itself (`cs.with_action(:validate)`).
   def form_for[M <: Rotor::Model](cs: Rotor::Changeset[M], *, action: String, method: Symbol = :post,
                                   as: String? = nil, class_name: (String | Array[String?])? = nil,
-                                  &block: (FormBuilder) -> Void) -> Void
+                                  &block: (FormBuilder) -> Void)
     verb = method.to_s.upcase
     raise ArgumentError.new("form method: :get, :post, :put, :patch or :delete, not #{method.inspect}") unless ["GET", "POST", "PUT", "PATCH", "DELETE"].include?(verb)
     prefix = as || Rotor::Inflector.underscore(cs.data.class.name.split("::").last? || "form")

@@ -101,7 +101,7 @@ class RouteBuilder
   # | update | PATCH and PUT /users/{id} | user |
   # | delete | DELETE /users/{id} | user |
   def resources(path: String, controller: Type[Controller], *, only: Array[Symbol] = ACTIONS,
-                except: Array[Symbol] = []) -> Void
+                except: Array[Symbol] = [])
     resource_routes(path, controller, only, except)
   end
 
@@ -109,7 +109,7 @@ class RouteBuilder
   # (`resources "/posts", Posts do resources "/comments", Comments end`:
   # `/posts/{post_id}/comments`, named `post_comments`).
   def resources(path: String, controller: Type[Controller], *, only: Array[Symbol] = ACTIONS,
-                except: Array[Symbol] = [], &block: RouteBuilder.() -> Void) -> Void
+                except: Array[Symbol] = [], &block: RouteBuilder.() -> Void)
     singular = resource_routes(path, controller, only, except)
     saved = [@prefix, @name_prefix]
     @prefix = RouteBuilder.join(@prefix, path.delete_suffix("/")) + "/{#{singular}_id}"
