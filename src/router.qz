@@ -58,7 +58,7 @@ abstract class Router
   def initialize
     @routes = HTTP::Routes[Route].empty
     @pipelines = {}
-    cls = router_class
+    cls = self.class.as(Type[Router])
     # (The `routes` statement refused conflicting routes already.)
     routes = HTTP::Routes[Route].empty
     cls.route_table.each { |r| routes = routes.add(r.method, r.pattern, r) }
