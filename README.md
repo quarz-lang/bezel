@@ -144,11 +144,10 @@ Bezel.start(Shop::Endpoint, {dev: Bezel::Settings.new(database_url: "postgres://
 
   ```crystal
   otel = OTel::Subscriber.from_env
-  Trace.subscribe(otel) unless otel.nil?
   also: Array[Bezel::Service] = []
-  unless otel.nil?
-    o = otel.as(OTel::Subscriber)
-    also = [Bezel.service(run: -> { o.run }, shutdown: ->(g: Duration) { o.shutdown(g); nil })]
+  if otel
+    Trace.subscribe(otel)
+    also = [Bezel.service(run: -> { otel.run }, shutdown: ->(g: Duration) { otel.shutdown(g); nil })]
   end
   exit(Bezel.main(ARGV, Shop::Endpoint, Shop::Config.settings, router: Shop::Router, also: also))
   ```
