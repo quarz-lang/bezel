@@ -243,7 +243,7 @@ class Plug::Accepts
       out << b[i]
       i += 1
     end
-    out.to_bytes.decode? || inner
+    out.drain.decode? || inner
   end
 
   # :nodoc:
