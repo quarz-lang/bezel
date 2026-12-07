@@ -116,7 +116,7 @@ module Templates
       b << Templates.compile(s)
     end
     b << "end\n"
-    b.to_s
+    b.drain
   end
 
   # The method `source` becomes (`def self.<name>(<args>) -> Bezel::Html`),
@@ -141,7 +141,7 @@ module Templates
     b << gen.output
     b << "    end\n"
     b << "  end\n"
-    b.to_s
+    b.drain
   end
 
   # The SHA-256 of `text`, in hexadecimal: the header's digest.
@@ -247,7 +247,7 @@ module Templates
     end
     last = pending
     out << last if last
-    out.to_a
+    out.drain
   end
 
   # :nodoc:
@@ -273,7 +273,7 @@ module Templates
       end
     end
     b << "\""
-    b.to_s
+    b.drain
   end
 end
 
@@ -430,7 +430,7 @@ class Templates::Parser
     while true
       if eof?
         fail(open_line, "<#{tag}> is not closed") if tag
-        return Templates.merge_texts(out.to_a)
+        return Templates.merge_texts(out.drain)
       end
       line = @line
       if at?("<!--")
@@ -459,7 +459,7 @@ class Templates::Parser
         elsif name != tag
           fail(line, "</#{name}> does not close <#{tag}> (line #{open_line})")
         end
-        return Templates.merge_texts(out.to_a)
+        return Templates.merge_texts(out.drain)
       elsif peek == 60 && Templates::Parser.tag_start?(peek(1))   # <
         @started = true
         out << element
@@ -562,17 +562,17 @@ class Templates::Parser
     return none if Templates::Parser.matching(cs, 0, commas) != cs.size - 1
     parts = Array::Builder[String].new
     start = 1
-    commas.to_a.each do |c|
+    commas.drain.each do |c|
       parts << Templates::Parser.text_of(cs, start, c)
       start = c + 1
     end
     parts << Templates::Parser.text_of(cs, start, cs.size - 1)
     out = Array::Builder[String].new
-    parts.to_a.each do |part|
+    parts.drain.each do |part|
       m = part.match(/\A\s*(?:\*\*?|&)?\s*([A-Za-z_][A-Za-z0-9_]*)\s*:/)
       out << (m[1] || "") if m
     end
-    out.to_a
+    out.drain
   end
 
   # Fails at `line` for what `matching` found (a negative result).
@@ -1064,7 +1064,7 @@ class Templates::Parser
     else
       children = nodes(kind == :element ? name : written, line)
     end
-    Templates::Node.new(kind, name, line, attrs.to_a, children, fors, if_code, unless_code)
+    Templates::Node.new(kind, name, line, attrs.drain, children, fors, if_code, unless_code)
   end
 
   # The iterators of a `:for` head `pattern in expr [when guard], ...`
@@ -1081,7 +1081,7 @@ class Templates::Parser
     found = Templates::Parser.matching(cs, 0, nil, marks)
     code_problem(line, found)
     fail(line, "the code #{code.inspect} is not one expression") unless found == cs.size - 1
-    all = marks.to_a
+    all = marks.drain
     ms = all.reject { |m| m < 0 }
     loose = all.select { |m| m < 0 }.map { |m| -m }
     # (The old `pattern <- expr`, wherever its arrow comes before the first `in`.)
@@ -1134,7 +1134,7 @@ class Templates::Parser
       start = ms[n] + 1
       k = n + 1
     end
-    iters.to_a
+    iters.drain
   end
 
   # Whether the `do` at `at` (at a `:for` source's top level) is a block's,
@@ -1264,7 +1264,7 @@ class Templates::Parser
       fail(open_line, "<#{tag}> is not closed") if eof?
       if end_tag?(tag)
         end_tag(tag)
-        return out.to_a
+        return out.drain
       end
       if peek == 123   # {
         brace(out)
@@ -1302,7 +1302,7 @@ class Templates::Generator
 
   def initialize(@path: String); end
 
-  def output -> String = @out.to_s
+  def output -> String = @out.drain
 
   def fail(line: Int, problem: String) -> Nothing
     raise Templates::Error.new(@path, line, problem)
@@ -1482,13 +1482,13 @@ class Templates::Generator
       end
     end
     # (A builder's `to_a` empties it: each is taken once.)
-    d = data.to_a
-    r = aria.to_a
-    o = other.to_a
+    d = data.drain
+    r = aria.drain
+    o = other.drain
     out << "data: {#{d.join(", ")}}" unless d.empty?
     out << "aria: {#{r.join(", ")}}" unless r.empty?
     out << "attrs: {#{o.join(", ")}}" unless o.empty?
-    out.to_a
+    out.drain
   end
 
   # The value of attribute `a` of kind `kind` (`b` boolean, `i`
@@ -1539,10 +1539,10 @@ class Templates::Generator
         content << c
       end
     end
-    all = content.to_a
+    all = content.drain
     kids = Templates::Generator.significant(pre ? all : Templates.trim(all), pre)
     cls = n.name
-    given = args.to_a
+    given = args.drain
     made = given.empty? ? "#{cls}.new" : "#{cls}.new(#{given.join(", ")})"
     if kids.empty?
       emit(depth, "h.component(#{made})#{at(n.line)}")

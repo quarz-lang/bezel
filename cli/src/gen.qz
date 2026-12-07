@@ -142,7 +142,7 @@ module Cli::Gen
       Cli::Jobs.write(app, out) if files.any? { |f| f[0].start_with?("src/jobs/") }
     rescue Exception => e
       # (Each undoing step's own error would hide `e`: ignored.)
-      created.to_a.each do |p|
+      created.drain.each do |p|
         begin
           next unless File.exist?(File.join(app.root, p))
           File.delete(File.join(app.root, p))

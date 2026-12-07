@@ -183,7 +183,7 @@ module Cli
         end
       end
     end
-    found.to_a.sort_by { |f| f.split("/") }
+    found.drain.sort_by { |f| f.split("/") }
   end
 
   # Writes `content` to `path` under `root`, which must not exist yet.

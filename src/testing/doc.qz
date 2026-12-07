@@ -86,7 +86,7 @@ class Testing::Node
   def text -> String
     b = String::Builder.new
     write_text(b, true)
-    Testing::Node.squish(b.to_s)
+    Testing::Node.squish(b.drain)
   end
 
   # Elements whose text is no part of the page's.
@@ -117,7 +117,7 @@ class Testing::Node
     out = Array::Builder[Testing::Node].new
     ancestors = Array::Builder[Testing::Node].new
     collect(groups, ancestors, out)
-    out.to_a
+    out.drain
   end
 
   # :nodoc:

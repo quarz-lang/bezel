@@ -7,7 +7,7 @@ module Cli::Jobs
   def self.found(app: Cli::App) -> Array[String]
     dir = File.join(app.root, "src", "jobs")
     classes = Array::Builder[String].new
-    return classes.to_a unless File.directory?(dir)
+    return classes.drain unless File.directory?(dir)
     Dir.children(dir).select { |f| f.end_with?(".qz") }.sort.each do |f|
       # (A job, or an abstract base of the application's jobs, which is
       # not listed.)
@@ -17,7 +17,7 @@ module Cli::Jobs
       raise Cli::Error.new("src/jobs/#{f} declares no job class (`class ... < Divider::Job`)") if c.nil?
       classes << (c[1] || "")
     end
-    classes.to_a
+    classes.drain
   end
 
   # The content of src/jobs.qz.

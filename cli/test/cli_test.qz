@@ -165,7 +165,7 @@ class CliTest < Test::Case
         break if l.empty?
         names << l.strip.split(" ")[0]
       end
-      listed = names.to_a
+      listed = names.drain
       assert_equal(Cli::Commands::Help::NAMES, listed)
       listed.each do |n|
         status, out = bezel(["help", n], dir)
