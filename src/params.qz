@@ -259,7 +259,7 @@ data Params(entries: Hash[String, Param])
       raise BadRequest.new("parameter name nested deeper than #{MAX_DEPTH}") if parts.size > MAX_DEPTH
       pos = j + 1
     end
-    [key[0, i], parts.to_a]
+    [key[0, i], parts.drain]
   end
 
   # What [filtered] hides by default: a name, at any depth, holding one
@@ -338,7 +338,7 @@ module ParamTree
     @items: Array::Builder[Node] = Array::Builder[Node].new
     def initialize; end
     def items -> Array::Builder[Node] = @items
-    def to_param -> Param = Param::List.new(@items.to_a.map(&:to_param))
+    def to_param -> Param = Param::List.new(@items.drain.map(&:to_param))
   end
 
   # A map.

@@ -54,12 +54,12 @@ class Testing::Parser
     raw_tag: String? = nil
     raw_node = root
     raw = String::Builder.new
-    tokens.to_a.each do |t|
+    tokens.drain.each do |t|
       rt = raw_tag
       if rt
         # (Inside script, style, textarea or title: text up to its end tag.)
         if t.start_with?("</") && Testing::Parser.end_name(t) == rt
-          inner = raw.to_s
+          inner = raw.drain
           raw_node.add(Testing::Node.new("", {}, Testing::Parser.decode(inner))) unless inner.empty?
           raw_tag = nil
         else
@@ -117,7 +117,7 @@ class Testing::Parser
         stack.last&.add(Testing::Node.new("", {}, Testing::Parser.decode(t)))
       end
     end
-    rest = raw.to_s
+    rest = raw.drain
     raw_node.add(Testing::Node.new("", {}, Testing::Parser.decode(rest))) if raw_tag && !rest.empty?
     root
   end
@@ -202,13 +202,13 @@ class Testing::Selector
         depth -= 1
         cur << c
       elsif depth == 0 && c.match?(/\s/)
-        part = cur.to_s
+        part = cur.drain
         out = out.push(part) unless part.empty?
       else
         cur << c
       end
     end
-    last = cur.to_s
+    last = cur.drain
     out = out.push(last) unless last.empty?
     raise ArgumentError.new("empty selector") if out.empty?
     out
@@ -247,12 +247,12 @@ class Testing::Selector
         depth -= 1
         cur << c
       elsif depth == 0 && c == ","
-        out = out.push(cur.to_s)
+        out = out.push(cur.drain)
       else
         cur << c
       end
     end
-    out.push(cur.to_s)
+    out.push(cur.drain)
   end
 end
 

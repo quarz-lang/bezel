@@ -101,7 +101,7 @@ class HtmlBuilder
   def csrf_token -> String? = @csrf_token
 
   # What was written, as [Html] (the builder is left empty).
-  def to_html -> Html = Html.new(@out.to_s)
+  def to_html -> Html = Html.new(@out.drain)
 
   # Writes [text], escaped.
   def text(text: String)
@@ -143,14 +143,14 @@ class HtmlBuilder
 
   # The HTML the block writes, as [Html], without writing it here.
   def capture(&block: () -> Void) -> Html
-    saved = @out.to_s
+    saved = @out.drain
     inner = ""
     begin
       block.call
     ensure
       # (What the block wrote is the capture's; the page before it comes
       # back, also when the block raises.)
-      inner = @out.to_s
+      inner = @out.drain
       @out << saved
     end
     Html.new(inner)
@@ -324,7 +324,7 @@ class AttrList
   REFUSED = ["srcdoc"]
 
   # The attributes as HTML (each with a leading space).
-  def source -> String = @buf.to_s
+  def source -> String = @buf.drain
 
   # `name="value"`, or nothing for nil.
   def str(name: String, value: String?) -> AttrList
