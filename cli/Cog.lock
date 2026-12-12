@@ -6,16 +6,16 @@ inputs = "h1:tCojVaeeS4U36VVT/RbLF+FNi3zTuqNI+JebG36pXmw="
 name = "pg"
 module = "PG"
 source = "git+https://github.com/quarz-lang/pg"
-version = "0.0.0-0.20261130235339.93212d51aab6"
-rev = "93212d51aab6257cfa0fa2d057b06801ed6aa786"
-hash = "h1:6Gos4eSlJxpS952MavjOys5UdryaYTbVYhhh+U0GPF4="
+version = "0.0.0-0.20261207143538.20dd968f4e99"
+rev = "20dd968f4e99880535e2a584f21e8849dbd37665"
+hash = "h1:GO0w/AV5deglbwU2ZVh/lNR83IV8KeXqwSo2OYZsfkY="
 dependencies = []
 
 [[cog]]
 name = "rotor"
 module = "Rotor"
 source = "git+https://github.com/quarz-lang/rotor"
-version = "0.0.0-0.20261205072245.c06e998f4ceb"
-rev = "c06e998f4cebfa354d3f223253322a350a9b5c58"
-hash = "h1:0fY5LdRCzNQebNN+hoRQxCrE6Xby/JhUd+C4pZw8ltk="
+version = "0.0.0-0.20261212090916.33a31527c15f"
+rev = "33a31527c15fcb7d267cc8ae42124aa3aaa6aa46"
+hash = "h1:BbQskYwIWZGmoim5pusYKkW1xsCFfQ7xuxEUWRU7ilQ="
 dependencies = ["git+https://github.com/quarz-lang/pg"]
