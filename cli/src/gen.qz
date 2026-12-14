@@ -330,7 +330,7 @@ module Cli::Gen
               "  end\n\n" +
               "  # A changeset of `params` for this #{human}.\n" +
               "  def changeset(params: Hash[String, Object?]) -> Rotor::Changeset[#{cls}]\n" +
-              "    Rotor::Changeset.cast(self, params, [#{names}]).validate_required([#{names}])\n" +
+              "    Rotor::Changeset.cast[#{cls}](self, params, [#{names}]).validate_required([#{names}])\n" +
               "  end\n" +
               "end\n"
     body = "    create_table :#{table} do |t|\n" +
