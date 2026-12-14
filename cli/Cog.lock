@@ -15,7 +15,7 @@ dependencies = []
 name = "rotor"
 module = "Rotor"
 source = "git+https://github.com/quarz-lang/rotor"
-version = "0.0.0-0.20261212090916.33a31527c15f"
-rev = "33a31527c15fcb7d267cc8ae42124aa3aaa6aa46"
-hash = "h1:BbQskYwIWZGmoim5pusYKkW1xsCFfQ7xuxEUWRU7ilQ="
+version = "0.0.0-0.20261214144012.c3a08f07a649"
+rev = "c3a08f07a64983b56ce12d548460de26a44f809d"
+hash = "h1:LGoVrJzUA/vEwT7O77Zi8GB+hTeouuhzQXG/6K9sxGU="
 dependencies = ["git+https://github.com/quarz-lang/pg"]
