@@ -6,9 +6,9 @@ inputs = "h1:tCojVaeeS4U36VVT/RbLF+FNi3zTuqNI+JebG36pXmw="
 name = "pg"
 module = "PG"
 source = "git+https://github.com/quarz-lang/pg"
-version = "0.0.0-0.20261207143538.20dd968f4e99"
-rev = "20dd968f4e99880535e2a584f21e8849dbd37665"
-hash = "h1:GO0w/AV5deglbwU2ZVh/lNR83IV8KeXqwSo2OYZsfkY="
+version = "0.0.0-0.20261229044049.4c48c4e296d4"
+rev = "4c48c4e296d43a32c27a1d037bbb1d2b871a1c2c"
+hash = "h1:5/QeR0xYOYAQ/jREPLusQuaOL3FfFoA1+I+2g1qZjiI="
 dependencies = []
 
 [[cog]]
